@@ -61,7 +61,6 @@ swiss-map-app/
 ├── style.css           Styling
 ├── start-server.bat    Starts a local web server (Windows)
 ├── BACKLOG.md          Open change proposals
-├── prototype/          Clickable design prototype (temporary)
 └── js/
     ├── main.js         App start and coordination
     ├── config.js       Constants and configuration
