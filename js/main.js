@@ -3,7 +3,7 @@
 import { initMap, map } from './map.js';
 import { updateGrid } from './grid.js';
 import { toggleSquare } from './selection.js';
-import { createMenu, updateSquareCountDisplay, showNoScenarioHintOnce } from './ui.js';
+import { createPanel, renderPanel } from './ui.js';
 
 // Initialize app
 function initApp() {
@@ -12,18 +12,16 @@ function initApp() {
 
   // Draw grid (outlines of all squares that touch Switzerland)
   updateGrid();
- 
-  // Create menu
-  createMenu();
-  
-  // Click event on the map
+
+  // Create the side panel (bottom sheet on mobile)
+  createPanel();
+
+  // Click event on the map: toggle the square and update the counter in the panel
   map.on("click", function (event) {
-    const coordinate = event.coordinate;
-    const [x, y] = coordinate;
+    const [x, y] = event.coordinate;
 
     if (toggleSquare(x, y)) {
-      updateSquareCountDisplay();
-      showNoScenarioHintOnce(); // only shown if no scenario is active
+      renderPanel();
     }
   });
 }

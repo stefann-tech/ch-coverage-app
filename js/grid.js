@@ -35,6 +35,11 @@ export function isSwissSquare(id, size = gridSize) {
   return getSwissSquareSet(size).has(id);
 }
 
+// Number of squares that touch Switzerland (for "selected / total")
+export function getSwissSquareCount(size = gridSize) {
+  return (SWISS_SQUARES[size] || []).length;
+}
+
 // Removes squares that do not touch Switzerland from a list of [id, color] pairs
 export function filterSwissSquares(squares, size = gridSize) {
   return squares.filter(([id]) => isSwissSquare(id, size));

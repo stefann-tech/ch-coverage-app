@@ -56,6 +56,27 @@ export function listScenarios() {
 }
 
 /**
+ * Returns name, square size and number of squares of every saved scenario
+ * (for the load list).
+ */
+export function listScenarioSummaries() {
+  const scenarios = readAllScenarios();
+  return Object.keys(scenarios).map((name) => ({
+    name: name,
+    gridSize: scenarios[name].gridSize || DEFAULT_GRID_SIZE,
+    squareCount: Array.isArray(scenarios[name].squares) ? scenarios[name].squares.length : 0,
+  }));
+}
+
+/**
+ * Leaves the active scenario without changing it ("New" starts a draft).
+ * The scenario stays saved; afterwards no scenario is active.
+ */
+export function closeScenario() {
+  activeScenarioName = null;
+}
+
+/**
  * Returns true if a scenario with this name exists.
  */
 export function scenarioExists(name) {

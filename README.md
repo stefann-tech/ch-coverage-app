@@ -8,20 +8,20 @@ An interactive map of Switzerland with a grid of squares (4, 5, 10 or 20 km). Cl
 
 - Official swisstopo map of Switzerland with a grid overlay
 - Only squares that touch Swiss territory are shown (border lakes up to the border; Liechtenstein counts as abroad)
-- Square size of 4, 5, 10 or 20 km, chosen per scenario (slider in the menu when no scenario is active)
-- Click a square to color it; click again to remove it
-- Six colors to choose from
-- Counter showing how many squares are selected
-- Scenarios: save your squares under a name, then load, rename or delete them later
-- Changes to the active scenario are saved automatically
-- Squares selected without a scenario can be taken over into a new scenario
+- Square size of 4, 5, 10 or 20 km
+- Click a square to color it; click again to remove it; six colors to choose from
+- Counter showing selected squares out of all Swiss squares
+- Start with an unsaved **draft**: choose the square size freely and try things out
+- **Save as scenario** to keep it under a name; from then on every change is saved automatically and the square size is fixed
+- **New** starts an empty draft; load, rename or delete scenarios at any time
 - Download a scenario as a JSON file and upload it again later (also in another browser or on another device)
+- Works on desktop and smartphone (the menu becomes a panel at the bottom of the screen)
 
 ## Privacy and storage
 
 Scenarios are stored only in your own browser (`localStorage`). Nothing is sent to a server, and other users cannot see your scenarios. Clearing your browser data deletes them.
 
-To keep a backup, or to move a scenario to another browser or device, use **Download scenario** and later **Load existing scenario → Upload from file**.
+To keep a backup, or to move a scenario to another browser or device, use **Download → Scenario data** and later **Manage scenarios → Load scenario → Upload from file**.
 
 ## Scenario file format
 
@@ -60,6 +60,7 @@ swiss-map-app/
 ├── style.css           Styling
 ├── start-server.bat    Starts a local web server (Windows)
 ├── BACKLOG.md          Open change proposals
+├── prototype/          Clickable design prototype (temporary)
 └── js/
     ├── main.js         App start and coordination
     ├── config.js       Constants and configuration
@@ -69,7 +70,8 @@ swiss-map-app/
     ├── storage.js      Scenario management (localStorage)
     ├── fileio.js       Download and upload of scenario files
     ├── swiss-squares.js  Generated list of squares that touch Switzerland
-    └── ui.js           Menu, info button and pop-ups
+    ├── i18n.js         All texts of the panel and pop-ups
+    └── ui.js           Side panel (bottom sheet on mobile) and pop-ups
 tools/
 └── build_swiss_squares.py  Generates js/swiss-squares.js from swisstopo data
 ```

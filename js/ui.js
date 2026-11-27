@@ -1,83 +1,310 @@
 // ui.js
-// User menu management (buttons, pop-ups).
-// All styling lives in style.css; this file only builds the elements and assigns CSS classes.
+// Side panel (desktop) / bottom sheet (mobile) and all pop-ups.
+//
+// The panel is rebuilt from HTML templates whenever something changes (renderPanel).
+// Clicks are handled in one place via data-action attributes.
+// Styling lives in style.css, texts in i18n.js.
+//
+// Draft / scenario:
+// - Draft (no active scenario): not saved; the square size can be changed freely.
+// - Scenario (active): every change is saved automatically; the square size is fixed.
 
 import {
-    saveScenario, getActiveScenarioName, listScenarios, loadScenario,
-    deleteScenario, renameScenario, scenarioExists
+    saveScenario, getActiveScenarioName, listScenarioSummaries, loadScenario,
+    deleteScenario, renameScenario, scenarioExists, closeScenario
 } from './storage.js';
 import {
     loadSquares, setCurrentColor, getCurrentColor, resetCurrentColor,
     selectedSquares, getSquaresAsArray, clearAllSquares
 } from './selection.js';
-import { getGridSize, setGridSize, filterSwissSquares } from './grid.js';
+import { getGridSize, setGridSize, filterSwissSquares, getSwissSquareCount } from './grid.js';
 import { downloadScenario, getDownloadFileName, parseScenarioFile } from './fileio.js';
 import { COLORS, GRID_SIZES } from './config.js';
+import { t } from './i18n.js';
 
-// Module variables: references to elements that are updated later
-let activeScenarioDisplay = null;
-let renameButton = null;         // Pencil button next to the active scenario
-let squareCountDisplay = null;   // Display of the number of selected squares
-let colorCircleElements = {};    // colorId -> DOM element, for the active highlight
-let gridSizeLabel = null;        // "Square size: 4 km"
-let gridSizeSlider = null;       // Slider for the square size (only usable without active scenario)
-let gridSizeTickLabels = [];     // Labels "4 km" ... "20 km" below the slider (the chosen one is bold)
-let noScenarioHintShown = false; // Hint "no active scenario" is shown once per page load
+let panel = null;
+
+// Which sections are open, and whether the mobile sheet is collapsed
+const panelState = {
+    open: { info: true, draw: true, manage: false, download: false },
+    collapsed: window.matchMedia('(max-width: 700px)').matches
+};
 
 // ---------------------------------------------------------
-// Small helpers for creating elements
+// Small helpers
 // ---------------------------------------------------------
 
-// Creates an element with an optional CSS class and text
-function createElement(tag, className, text) {
-    const element = document.createElement(tag);
-    if (className) element.className = className;
-    if (text !== undefined) element.innerText = text;
-    return element;
+// Escapes text for use inside HTML (scenario names are user input)
+function esc(value) {
+    return String(value).replace(/[&<>"']/g, (c) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[c]));
 }
 
-// Creates a button with a CSS class, text and click handler
-function createButton(text, className, onClick) {
-    const button = createElement('button', className, text);
-    button.onclick = onClick;
-    return button;
+const fmt = (n) => n.toLocaleString('de-CH');
+const isDraft = () => !getActiveScenarioName();
+const getSquareCount = () => Object.keys(selectedSquares).length;
+const sizeText = (size) => `${size / 1000} km`;
+const squaresText = (n) => (n === 1 ? t('squares1') : t('squaresN', { n: fmt(n) }));
+
+// Icons (inline SVG, drawn in the current text color)
+const ICON_PATHS = {
+    plus: '<path d="M12 5v14M5 12h14"/>',
+    save: '<path d="M5 3h11l3 3v15H5z"/><path d="M8 3v5h7V3M8 21v-7h8v7"/>',
+    folder: '<path d="M3 6h6l2 2h10v11H3z"/>',
+    pencil: '<path d="M4 20h4L19 9l-4-4L4 16z"/>',
+    trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
+    file: '<path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6"/>',
+    upload: '<path d="M12 16V4M7 9l5-5 5 5M4 20h16"/>'
+};
+
+function icon(name) {
+    return `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">${ICON_PATHS[name]}</svg>`;
 }
 
-// Creates a text input, optionally pre-filled
-function createTextInput(value = '') {
-    const input = createElement('input', 'popup-input');
-    input.type = 'text';
-    input.value = value;
-    return input;
+// ---------------------------------------------------------
+// Panel
+// ---------------------------------------------------------
+
+export function createPanel() {
+    panel = document.createElement('aside');
+    panel.className = 'panel';
+    panel.setAttribute('aria-label', t('menu'));
+    document.body.appendChild(panel);
+
+    // One click handler for all buttons in the panel
+    panel.addEventListener('click', (e) => {
+        const element = e.target.closest('[data-action]');
+        if (!element || element.disabled) return;
+        panelActions[element.dataset.action]?.(element);
+    });
+
+    // Remember which sections are open (the toggle event does not bubble, hence capture)
+    panel.addEventListener('toggle', (e) => {
+        const section = e.target.dataset?.sec;
+        if (section) panelState.open[section] = e.target.open;
+    }, true);
+
+    renderPanel();
 }
 
-// Number of currently selected squares
-function getSquareCount() {
-    return Object.keys(selectedSquares).length;
+// Rebuilds the panel content (called after every change, also by main.js after a map click)
+export function renderPanel() {
+    if (!panel) return;
+
+    panel.classList.toggle('collapsed', panelState.collapsed);
+    panel.innerHTML =
+        headerHtml() +
+        '<div class="panel-body">' +
+        sectionHtml('info', infoHtml()) +
+        sectionHtml('draw', drawHtml()) +
+        sectionHtml('manage', manageHtml(), true) +
+        sectionHtml('download', downloadHtml(), true) +
+        '</div>';
 }
 
-// "1 square" / "5 squares"
-function squaresText(count) {
-    return count === 1 ? '1 square' : `${count} squares`;
+function sectionHtml(id, body, isList = false) {
+    return `
+        <details class="sec" data-sec="${id}" ${panelState.open[id] ? 'open' : ''}>
+            <summary>${t('sec_' + id)}</summary>
+            <div class="sec-body${isList ? ' list' : ''}">${body}</div>
+        </details>`;
 }
 
-// 4000 -> "4 km"
-function sizeText(gridSize) {
-    return `${gridSize / 1000} km`;
+function headerHtml() {
+    const status = isDraft()
+        ? `<span class="dot warn"></span>${t('draft')}`
+        : `<span class="dot ok"></span>${esc(getActiveScenarioName())}`;
+
+    return `
+        <div class="panel-head">
+            <button class="sheet-toggle" data-action="sheet" aria-label="${t('menu')}"
+                aria-expanded="${!panelState.collapsed}">
+                <span class="grab"></span>
+                <span class="sheet-summary">${status} · ${fmt(getSquareCount())} / ${fmt(getSwissSquareCount())}</span>
+                <span class="chevron ${panelState.collapsed ? 'up' : 'down'}"></span>
+            </button>
+            <div class="head-top">
+                <h1>${t('appTitle')}</h1>
+            </div>
+            <div class="head-links">
+                <button class="btn small" data-action="about">${t('about')}</button>
+                <button class="btn small" data-action="howto">${t('howTo')}</button>
+            </div>
+        </div>`;
+}
+
+function infoHtml() {
+    const name = getActiveScenarioName();
+    const scenario = name
+        ? `<span class="name" title="${esc(name)}">${esc(name)}</span>
+           <button class="icon-btn" data-action="rename" title="${t('renameTitle')}"
+               aria-label="${t('renameTitle')}">${icon('pencil')}</button>`
+        : `<em class="muted">${t('draft')}</em>`;
+
+    const status = name
+        ? `<div class="status ok">✓ ${t('autoSaved')}</div>`
+        : `<div class="status warn">⚠ ${t('notSaved')}</div>
+           <button class="btn primary full" data-action="save">${icon('save')}${t('saveAs')}</button>`;
+
+    return `
+        <dl class="info">
+            <dt>${t('scenario')}</dt><dd>${scenario}</dd>
+            <dt>${t('squareSize')}</dt><dd>${sizeText(getGridSize())}</dd>
+            <dt>${t('selSquares')}</dt><dd>${fmt(getSquareCount())} / ${fmt(getSwissSquareCount())}</dd>
+        </dl>
+        ${status}`;
+}
+
+function drawHtml() {
+    let html = '';
+
+    // The square size can only be chosen in a draft
+    if (isDraft()) {
+        html += `
+            <div class="field-label">${t('squareSize')}</div>
+            <div class="seg" role="group" aria-label="${t('squareSize')}">
+                ${GRID_SIZES.map((size) => `
+                    <button data-action="size" data-size="${size}"
+                        class="${size === getGridSize() ? 'on' : ''}">${sizeText(size)}</button>`).join('')}
+            </div>`;
+    }
+
+    // Color swatches look like a square on the map: fill color with a border in the stroke color
+    html += `
+        <div class="field-label">${t('color')}</div>
+        <div class="colors">
+            ${Object.keys(COLORS).map((id) => `
+                <button class="color ${id === getCurrentColor() ? 'on' : ''}" data-action="color" data-color="${id}"
+                    style="--fill: ${COLORS[id].fill}; --stroke: ${COLORS[id].stroke}"
+                    title="${COLORS[id].label}" aria-label="${COLORS[id].label}"></button>`).join('')}
+        </div>`;
+
+    return html;
+}
+
+// A row in "Manage scenarios" / "Download"
+function rowHtml(action, iconName, title, subtitle, extraClass = '', disabled = false) {
+    return `
+        <button class="row ${extraClass}" data-action="${action}" ${disabled ? 'disabled' : ''}>
+            ${icon(iconName)}
+            <span class="row-text">
+                <span class="row-title">${title}</span>
+                ${subtitle ? `<span class="row-sub">${subtitle}</span>` : ''}
+            </span>
+        </button>`;
+}
+
+function manageHtml() {
+    const name = getActiveScenarioName();
+    return (
+        rowHtml('new', 'plus', t('newTitle'), t('newSub')) +
+        (name ? '' : rowHtml('save', 'save', t('saveAs'), t('saveSub'))) +
+        rowHtml('load', 'folder', t('load'), t('loadSub')) +
+        (name ? rowHtml('rename', 'pencil', t('rename'), t('renameSub')) : '') +
+        rowHtml('delete', 'trash', t('del'), name ? esc(name) : t('delSubDraft'), 'danger', !name)
+    );
+}
+
+function downloadHtml() {
+    // Image downloads follow with backlog #20
+    return rowHtml('download-json', 'file', t('dlJson'), t('dlJsonSub'));
+}
+
+// ---------------------------------------------------------
+// Panel actions (data-action="...")
+// ---------------------------------------------------------
+
+const panelActions = {
+    sheet: () => {
+        panelState.collapsed = !panelState.collapsed;
+        renderPanel();
+    },
+    about: () => openTextPopup(t('appTitle'), t('aboutText')),
+    howto: () => openTextPopup(t('howTo'), t('howToText')),
+    save: () => openSavePopup(),
+    rename: () => openRenamePopup(),
+    new: () => startNewDraft(),
+    load: () => openLoadPopup(),
+    delete: () => openDeletePopup(),
+    size: (element) => changeGridSize(Number(element.dataset.size)),
+    color: (element) => {
+        setCurrentColor(element.dataset.color);
+        renderPanel();
+    },
+    'download-json': () => downloadJson()
+};
+
+// Shows the given squares on the map after switching scenarios
+function showSquares(squares, gridSize) {
+    setGridSize(gridSize); // must be set before the squares are drawn
+    loadSquares(squares);
+    resetCurrentColor();
+    renderPanel();
+}
+
+// "New": leaves the active scenario (it stays saved) or discards the draft
+function startNewDraft() {
+    const run = () => {
+        closeScenario();
+        clearAllSquares();
+        resetCurrentColor();
+        renderPanel();
+        showToast(t('newToast'));
+    };
+
+    // Only an unsaved draft with squares needs a confirmation
+    if (isDraft() && getSquareCount() > 0) {
+        openConfirmPopup(t('discardTitle'), t('discardText', { n: squaresText(getSquareCount()) }),
+            t('discardOk'), run, true);
+    } else {
+        run();
+    }
+}
+
+// Square size change in a draft (with confirmation if squares would be lost)
+function changeGridSize(size) {
+    if (size === getGridSize() || !isDraft()) return;
+
+    const run = () => {
+        clearAllSquares();
+        setGridSize(size);
+        renderPanel();
+    };
+
+    if (getSquareCount() > 0) {
+        openConfirmPopup(t('changeSizeTitle'),
+            t('changeSizeText', { size: sizeText(size), n: squaresText(getSquareCount()) }),
+            t('changeOk'), run);
+    } else {
+        run();
+    }
+}
+
+function downloadJson() {
+    const name = getActiveScenarioName();
+
+    if (!name && getSquareCount() === 0) {
+        openTextPopup(t('sec_download'), `<p>${t('nothingToDownload')}</p>`);
+        return;
+    }
+
+    downloadScenario(name, getSquaresAsArray(), getGridSize());
+    showToast(t('downloadedToast', { file: getDownloadFileName(name) }));
 }
 
 // ---------------------------------------------------------
 // Pop-up frame shared by all pop-ups
-// Returns { box, close }: "box" receives the content, "close()" removes the pop-up.
-// The pop-up closes with the Escape key (wherever the focus is)
-// and with a click on the dark background.
+// Returns { box, close }. Closes with Escape, a click on the dark background
+// or a click on an element with data-close.
 // ---------------------------------------------------------
 
-function openPopup() {
-    const overlay = createElement('div', 'popup-overlay');
-    const box = createElement('div', 'popup-box');
-    overlay.appendChild(box);
+function openPopup(html, extraClass = '') {
+    const overlay = document.createElement('div');
+    overlay.className = 'popup-overlay';
+    overlay.innerHTML = `<div class="popup ${extraClass}" role="dialog" aria-modal="true">${html}</div>`;
     document.body.appendChild(overlay);
+    const box = overlay.firstElementChild;
 
     function onKeyDown(e) {
         if (e.key === 'Escape') close();
@@ -89,529 +316,183 @@ function openPopup() {
     }
 
     document.addEventListener('keydown', onKeyDown);
-
-    // Click on the dark background (not on the box itself) closes the pop-up
     overlay.addEventListener('click', (e) => {
-        if (e.target === overlay) close();
+        if (e.target === overlay || e.target.closest('[data-close]')) close();
     });
 
     return { box, close };
 }
 
-// Area for error messages inside a pop-up
-function createErrorMessage() {
-    return createElement('div', 'error-msg');
+// Buttons at the bottom of a pop-up: cancel (closes) and an optional main button
+function popupButtonsHtml(okLabel, okClass = 'primary') {
+    return `
+        <div class="popup-actions">
+            <button class="btn" data-close>${t('cancel')}</button>
+            ${okLabel ? `<button class="btn ${okClass}" data-ok>${okLabel}</button>` : ''}
+        </div>`;
 }
 
-// Row with two buttons side by side
-function createButtonRow(...buttons) {
-    const row = createElement('div', 'popup-buttons');
-    buttons.forEach((button) => row.appendChild(button));
-    return row;
+// Pop-up with a title, text (HTML) and an OK button
+function openTextPopup(title, html) {
+    const { box } = openPopup(`
+        <h2>${title}</h2>
+        <div class="prose">${html}</div>
+        <div class="popup-actions">
+            <button class="btn primary" data-close>${t('ok')}</button>
+        </div>`, 'wide');
+    box.querySelector('[data-close]').focus();
 }
 
-// Simple pop-up with a message and an OK button
-function openMessagePopup(message) {
-    const { box, close } = openPopup();
-    box.appendChild(createElement('div', 'popup-text', message));
-    const okButton = createButton('OK', 'btn-dark', close);
-    box.appendChild(okButton);
-    okButton.focus();
-}
+// Confirmation pop-up; onOk runs after the pop-up has closed
+function openConfirmPopup(title, text, okLabel, onOk, danger = false) {
+    const { box, close } = openPopup(`
+        <h2>${title}</h2>
+        <p>${text}</p>
+        ${popupButtonsHtml(okLabel, danger ? 'danger' : 'primary')}`);
 
-// Resets the map and the menu after switching scenarios
-// (new, loaded, uploaded or deleted scenario).
-// gridSize: square size of the scenario; without it, the current size is kept.
-function showSquares(squares, gridSize = getGridSize()) {
-    setGridSize(gridSize); // must be set before the squares are drawn
-    loadSquares(squares);
-    resetCurrentColor();
-    updateColorSelectionDisplay();
-    updateActiveScenarioDisplay();
-    updateSquareCountDisplay();
-}
-
-// Enter key in a text field triggers the given button
-function submitOnEnter(input, button) {
-    input.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') button.click();
-    });
-}
-
-// ---------------------------------------------------------
-// Menu
-// ---------------------------------------------------------
-
-export function createMenu() {
-    const menu = createElement('div', 'menu');
-
-    menu.appendChild(createElement('h1', null, 'Swiss Grid App'));
-
-    // Info button in the top-right corner
-    createInfoButton(menu);
-
-    // Display of the active scenario, with pencil button for renaming
-    const scenarioRow = createElement('div', 'menu-scenario-row');
-    activeScenarioDisplay = createElement('div', 'menu-status');
-    renameButton = createButton('✎', 'icon-button', openRenameScenarioPopup);
-    renameButton.title = 'Rename scenario';
-    renameButton.setAttribute('aria-label', 'Rename scenario');
-    scenarioRow.appendChild(activeScenarioDisplay);
-    scenarioRow.appendChild(renameButton);
-    menu.appendChild(scenarioRow);
-    updateActiveScenarioDisplay();
-
-    // Display of the number of selected squares
-    squareCountDisplay = createElement('div', 'menu-status menu-status-last');
-    menu.appendChild(squareCountDisplay);
-    updateSquareCountDisplay();
-
-    // Scenario buttons
-    menu.appendChild(createButton('Start new scenario', 'btn-dark menu-button', openNewScenarioPopup));
-    menu.appendChild(createButton('Load existing scenario', 'btn-dark menu-button', openLoadScenarioPopup));
-    menu.appendChild(createButton('Download scenario', 'btn-dark menu-button', openDownloadPopup));
-    menu.appendChild(createButton('Delete active scenario', 'btn-dark menu-button', openDeleteScenarioPopup));
-
-    // Square size
-    createGridSizeSlider(menu);
-
-    // Color palette
-    menu.appendChild(createElement('div', 'color-palette-label', 'Color scheme:'));
-
-    const colorPalette = createElement('div', 'color-palette');
-
-    Object.keys(COLORS).forEach((colorId) => {
-        const colorDef = COLORS[colorId];
-        const colorCircle = createElement('div', 'color-circle');
-        colorCircle.style.backgroundColor = colorDef.stroke; // color comes from config.js
-        colorCircle.title = colorDef.label;
-        colorCircle.onclick = () => selectColor(colorId);
-
-        colorCircleElements[colorId] = colorCircle;
-        colorPalette.appendChild(colorCircle);
-    });
-
-    menu.appendChild(colorPalette);
-
-    // Set initial highlight (default color is active on start)
-    updateColorSelectionDisplay();
-
-    document.body.appendChild(menu);
-}
-
-// ---------------------------------------------------------
-// Update the active scenario display (and show the pencil only if a scenario is active)
-// ---------------------------------------------------------
-
-function updateActiveScenarioDisplay() {
-    if (!activeScenarioDisplay) return;
-
-    const activeName = getActiveScenarioName();
-    activeScenarioDisplay.innerText = activeName
-        ? `Active scenario: ${activeName}`
-        : 'Active scenario: –';
-    renameButton.hidden = !activeName;
-    updateGridSizeDisplay(); // the slider is locked while a scenario is active
-}
-
-// ---------------------------------------------------------
-// Update the number of selected squares
-// (also called by main.js after every click on the map)
-// ---------------------------------------------------------
-
-export function updateSquareCountDisplay() {
-    if (!squareCountDisplay) return;
-
-    squareCountDisplay.innerText = `Selected squares: ${getSquareCount()}`;
-}
-
-// ---------------------------------------------------------
-// Square size slider.
-// Only usable without an active scenario; a scenario keeps its size for good.
-// Changing the size removes the current (unsaved) selection.
-// ---------------------------------------------------------
-
-// Layout: a thin line with a tick mark per size, the (invisible) slider on top,
-// and a label centered below each tick mark. See style.css "Square size slider".
-function createGridSizeSlider(menu) {
-    gridSizeLabel = createElement('div', 'grid-size-label');
-    menu.appendChild(gridSizeLabel);
-
-    const control = createElement('div', 'grid-size-control');
-
-    // Line and tick marks
-    const track = createElement('div', 'grid-size-track');
-    // Labels below the tick marks
-    const labels = createElement('div', 'grid-size-tick-labels');
-
-    gridSizeTickLabels = [];
-    GRID_SIZES.forEach((size, index) => {
-        const position = `${(index / (GRID_SIZES.length - 1)) * 100}%`;
-
-        const tick = createElement('div', 'grid-size-tick');
-        tick.style.left = position;
-        track.appendChild(tick);
-
-        const label = createElement('span', 'grid-size-tick-label', sizeText(size));
-        label.style.left = position;
-        labels.appendChild(label);
-        gridSizeTickLabels.push(label);
-    });
-
-    gridSizeSlider = createElement('input', 'grid-size-slider');
-    gridSizeSlider.type = 'range';
-    gridSizeSlider.min = 0;
-    gridSizeSlider.max = GRID_SIZES.length - 1;
-    gridSizeSlider.step = 1;
-    gridSizeSlider.setAttribute('aria-label', 'Square size');
-
-    control.appendChild(track);
-    control.appendChild(gridSizeSlider);
-    control.appendChild(labels);
-    menu.appendChild(control);
-
-    // While dragging: show the size in the label and in bold below the slider
-    gridSizeSlider.oninput = () => {
-        const index = Number(gridSizeSlider.value);
-        gridSizeLabel.innerText = `Square size: ${sizeText(GRID_SIZES[index])}`;
-        highlightTickLabel(index);
-    };
-
-    // Slider released: change the size (with confirmation if squares would be lost)
-    gridSizeSlider.onchange = () => {
-        const newSize = GRID_SIZES[gridSizeSlider.value];
-        updateGridSizeDisplay(); // back to the current size until the change is done
-        if (newSize === getGridSize() || getActiveScenarioName()) return;
-
-        if (getSquareCount() === 0) {
-            changeGridSize(newSize);
-        } else {
-            openChangeGridSizePopup(newSize);
-        }
-    };
-
-    updateGridSizeDisplay();
-}
-
-function updateGridSizeDisplay() {
-    if (!gridSizeSlider) return;
-
-    const locked = Boolean(getActiveScenarioName());
-    gridSizeLabel.innerText = `Square size: ${sizeText(getGridSize())}`;
-    gridSizeSlider.value = GRID_SIZES.indexOf(getGridSize());
-    highlightTickLabel(GRID_SIZES.indexOf(getGridSize()));
-    gridSizeSlider.disabled = locked;
-    gridSizeSlider.title = locked
-        ? 'The square size is fixed for the active scenario.'
-        : 'Choose the square size';
-}
-
-// Shows the label of the given size index in bold
-function highlightTickLabel(activeIndex) {
-    gridSizeTickLabels.forEach((label, index) => {
-        label.classList.toggle('active', index === activeIndex);
-    });
-}
-
-// Changes the size without an active scenario; the current selection is removed
-function changeGridSize(newSize) {
-    clearAllSquares();
-    setGridSize(newSize);
-    updateGridSizeDisplay();
-    updateSquareCountDisplay();
-}
-
-function openChangeGridSizePopup(newSize) {
-    const { box, close } = openPopup();
-
-    box.appendChild(createElement('div', 'popup-text',
-        `Changing the square size to ${sizeText(newSize)} removes your current selection ` +
-        `(${squaresText(getSquareCount())}).`));
-
-    const changeButton = createButton('Change size', 'btn-dark', () => {
-        changeGridSize(newSize);
+    box.querySelector('[data-ok]').onclick = () => {
         close();
-    });
-    const cancelButton = createButton('Cancel', 'btn-dark', close);
-
-    box.appendChild(createButtonRow(changeButton, cancelButton));
-    cancelButton.focus();
+        onOk();
+    };
+    box.querySelector('[data-close]').focus();
 }
 
-// ---------------------------------------------------------
-// Hint when squares are selected without an active scenario.
-// Called by main.js after a square was toggled; shown once per page load.
-// ---------------------------------------------------------
+// Name input pop-up (save, rename, upload name conflict).
+// onSubmit(name) returns an error text, or nothing on success.
+function openNamePopup(title, introHtml, value, hintHtml, onSubmit) {
+    const { box, close } = openPopup(`
+        <h2>${title}</h2>
+        ${introHtml}
+        <label class="field-label" for="popup-name">${t('nameLabel')}</label>
+        <input id="popup-name" class="input" type="text" autocomplete="off">
+        ${hintHtml}
+        <div class="error"></div>
+        ${popupButtonsHtml(t('save'))}`);
 
-export function showNoScenarioHintOnce() {
-    if (noScenarioHintShown || getActiveScenarioName()) return;
-    noScenarioHintShown = true;
+    const input = box.querySelector('.input');
+    const errorMsg = box.querySelector('.error');
+    input.value = value;
 
-    openMessagePopup(
-        'No active scenario. Your selection will not be saved.\n\n' +
-        'To save it, click "Start new scenario" – your current selection will be ' +
-        'taken over. Or use "Download scenario" to save it as a file.'
-    );
-}
-
-// ---------------------------------------------------------
-// Info button with explanation text (hover, or tap on touch devices)
-// ---------------------------------------------------------
-
-function createInfoButton(menu) {
-    const infoButton = createElement('button', 'btn-dark info-button', 'i');
-    infoButton.setAttribute('aria-label', 'About this app');
-
-    // Explanation text, appears to the right of the menu
-    const infoBox = createElement('div', 'info-box');
-    infoBox.hidden = true;
-    infoBox.innerHTML = `
-        <strong>Swiss Grid App</strong> – Color squares on the map of Switzerland.
-        <ul>
-            <li>Click a square to color it; click again to remove it.
-                Only squares that touch Switzerland are shown.</li>
-            <li>Squares are 4, 5, 10 or 20 km in size. The size is chosen when starting a
-                scenario and stays fixed for it. Without an active scenario, use the slider.</li>
-            <li>Choose a color from the color scheme before clicking.</li>
-            <li>Start a new scenario to save your squares under a name. Changes are saved automatically.</li>
-            <li>Load, rename (✎) or delete scenarios at any time.</li>
-            <li>Your scenarios are stored only in this browser on this device.
-                Use "Download scenario" to keep a copy as a file, and
-                "Load existing scenario" → "Upload from file" to load it again.</li>
-        </ul>`;
-
-    infoButton.onmouseenter = () => { infoBox.hidden = false; };
-    infoButton.onmouseleave = () => { infoBox.hidden = true; };
-    infoButton.onclick = () => { infoBox.hidden = !infoBox.hidden; };
-
-    menu.appendChild(infoButton);
-    menu.appendChild(infoBox);
-}
-
-// ---------------------------------------------------------
-// Color selection and highlight
-// ---------------------------------------------------------
-
-function selectColor(colorId) {
-    setCurrentColor(colorId);
-    updateColorSelectionDisplay();
-}
-
-function updateColorSelectionDisplay() {
-    const activeColor = getCurrentColor();
-
-    Object.keys(colorCircleElements).forEach((colorId) => {
-        colorCircleElements[colorId].classList.toggle('active', colorId === activeColor);
-    });
-}
-
-// ---------------------------------------------------------
-// Pop-up: new scenario
-// Without an active scenario, the current selection is taken over into the new scenario.
-// With an active scenario, the new scenario starts empty.
-// ---------------------------------------------------------
-
-function openNewScenarioPopup() {
-    const takeOverSelection = !getActiveScenarioName() && getSquareCount() > 0;
-    const { box, close } = openPopup();
-
-    box.appendChild(createElement('label', 'popup-label', 'Name of the new scenario:'));
-
-    const input = createTextInput();
-    box.appendChild(input);
-
-    // Square size, fixed for the lifetime of the scenario
-    box.appendChild(createElement('label', 'popup-label', 'Square size:'));
-    const sizeSelect = createElement('select', 'popup-select popup-select-spaced');
-    GRID_SIZES.forEach((size) => {
-        const option = createElement('option', null, sizeText(size));
-        option.value = size;
-        sizeSelect.appendChild(option);
-    });
-    sizeSelect.value = getGridSize();
-    box.appendChild(sizeSelect);
-
-    if (takeOverSelection) {
-        // The selection was made with the current size, so the size cannot be changed here
-        sizeSelect.disabled = true;
-        box.appendChild(createElement('div', 'popup-text popup-small',
-            `Your current selection (${squaresText(getSquareCount())}) will be saved in the new scenario. ` +
-            'The square size cannot be changed later.'));
-    } else {
-        box.appendChild(createElement('div', 'popup-text popup-small',
-            'The square size cannot be changed later.'));
-    }
-
-    const errorMsg = createErrorMessage();
-    box.appendChild(errorMsg);
-
-    const saveButton = createButton('Save', 'btn-dark', () => {
+    const submit = () => {
         const name = input.value.trim();
-
-        if (name === '') {
-            errorMsg.innerText = 'Please enter a name.';
+        if (!name) {
+            errorMsg.textContent = t('enterName');
             return;
         }
-
-        const squares = takeOverSelection ? getSquaresAsArray() : [];
-        const gridSize = Number(sizeSelect.value);
-        const result = saveScenario(name, squares, gridSize);
-
-        if (!result.success) {
-            errorMsg.innerText = result.error;
-            return;
-        }
-
-        if (takeOverSelection) {
-            // Squares stay on the map, only the menu changes
-            updateActiveScenarioDisplay();
-            updateSquareCountDisplay();
+        const error = onSubmit(name);
+        if (error) {
+            errorMsg.textContent = error;
         } else {
-            // New scenario starts empty
-            showSquares([], gridSize);
+            close();
         }
-        close();
+    };
+
+    box.querySelector('[data-ok]').onclick = submit;
+    input.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') submit();
     });
-
-    const cancelButton = createButton('Cancel', 'btn-dark', close);
-
-    box.appendChild(createButtonRow(saveButton, cancelButton));
-    submitOnEnter(input, saveButton);
-    input.focus();
-}
-
-// ---------------------------------------------------------
-// Pop-up: rename the active scenario (pencil button)
-// ---------------------------------------------------------
-
-function openRenameScenarioPopup() {
-    const activeName = getActiveScenarioName();
-    if (!activeName) return;
-
-    const { box, close } = openPopup();
-
-    box.appendChild(createElement('label', 'popup-label', 'New name for the scenario:'));
-
-    const input = createTextInput(activeName);
-    box.appendChild(input);
-
-    const errorMsg = createErrorMessage();
-    box.appendChild(errorMsg);
-
-    const saveButton = createButton('Save', 'btn-dark', () => {
-        const result = renameScenario(activeName, input.value);
-
-        if (!result.success) {
-            errorMsg.innerText = result.error;
-            return;
-        }
-
-        updateActiveScenarioDisplay();
-        close();
-    });
-
-    const cancelButton = createButton('Cancel', 'btn-dark', close);
-
-    box.appendChild(createButtonRow(saveButton, cancelButton));
-    submitOnEnter(input, saveButton);
     input.focus();
     input.select();
 }
 
 // ---------------------------------------------------------
-// Pop-up: download the active scenario (or the unsaved selection) as a file
+// Pop-ups: save, rename, delete
 // ---------------------------------------------------------
 
-function openDownloadPopup() {
-    const activeName = getActiveScenarioName();
-    const count = getSquareCount();
+function openSavePopup() {
+    const hint = `<p class="muted small">${t('saveFixed', { size: sizeText(getGridSize()) })}</p>`;
 
-    if (!activeName && count === 0) {
-        openMessagePopup('There is nothing to download. Select squares or load a scenario first.');
-        return;
-    }
+    openNamePopup(t('saveTitle'), '', '', hint, (name) => {
+        if (scenarioExists(name)) return t('nameExists', { name });
 
-    const { box, close } = openPopup();
+        const result = saveScenario(name, getSquaresAsArray(), getGridSize());
+        if (!result.success) return result.error;
 
-    const intro = activeName
-        ? `The scenario "${activeName}" (${squaresText(count)}) will be saved as a file in your download folder:`
-        : `No scenario is active. The current selection (${squaresText(count)}) will be saved as a file in your download folder:`;
-    box.appendChild(createElement('div', 'popup-label', intro));
-    box.appendChild(createElement('div', 'popup-filename', getDownloadFileName(activeName)));
-    box.appendChild(createElement('div', 'popup-text popup-small',
-        'You can load the file again later via "Load existing scenario" → "Upload from file".'));
-
-    const downloadButton = createButton('Download', 'btn-dark', () => {
-        downloadScenario(activeName, getSquaresAsArray(), getGridSize());
-        close();
+        renderPanel();
+        showToast(t('savedToast', { name: result.name }));
     });
-    const cancelButton = createButton('Cancel', 'btn-dark', close);
+}
 
-    box.appendChild(createButtonRow(downloadButton, cancelButton));
-    downloadButton.focus();
+function openRenamePopup() {
+    const activeName = getActiveScenarioName();
+    if (!activeName) return;
+
+    openNamePopup(t('renameTitle'), '', activeName, '', (name) => {
+        if (name !== activeName && scenarioExists(name)) return t('nameExists', { name });
+
+        const result = renameScenario(activeName, name);
+        if (!result.success) return result.error;
+
+        renderPanel();
+    });
+}
+
+function openDeletePopup() {
+    const activeName = getActiveScenarioName();
+    if (!activeName) return;
+
+    openConfirmPopup(t('deleteTitle'), t('deleteText', { name: esc(activeName) }), t('deleteOk'), () => {
+        deleteScenario(activeName);
+        clearAllSquares();
+        resetCurrentColor();
+        renderPanel();
+        showToast(t('deletedToast'));
+    }, true);
 }
 
 // ---------------------------------------------------------
-// Pop-up: load a scenario from this browser (dropdown) or from a file (upload)
+// Pop-up: load a scenario from this browser or from a file (upload)
 // ---------------------------------------------------------
 
-function openLoadScenarioPopup() {
-    const scenarioNames = listScenarios().sort((a, b) => a.localeCompare(b));
-    const { box, close } = openPopup();
+function openLoadPopup() {
+    const scenarios = listScenarioSummaries().sort((a, b) => a.name.localeCompare(b.name));
+    const activeName = getActiveScenarioName();
+
+    // Loading replaces an unsaved draft
+    const draftWarning = !activeName && getSquareCount() > 0
+        ? `<div class="status warn popup-status">${t('loadDiscardDraft', { n: squaresText(getSquareCount()) })}</div>`
+        : '';
+
+    const list = scenarios.length
+        ? `<div class="pick-list">${scenarios.map((s, index) => `
+            <button class="pick ${s.name === activeName ? 'on' : ''}" data-index="${index}">
+                <span class="row-title">${esc(s.name)}</span>
+                <span class="row-sub">${sizeText(s.gridSize)} · ${squaresText(s.squareCount)}</span>
+            </button>`).join('')}</div>`
+        : `<p class="muted">${t('loadNone')}</p>`;
+
+    const { box, close } = openPopup(`
+        <h2>${t('loadTitle')}</h2>
+        ${draftWarning}
+        <div class="field-label">${t('loadBrowser')}</div>
+        ${list}
+        <div class="field-label spaced">${t('loadOr')}</div>
+        <input type="file" accept=".json,application/json" hidden>
+        <button class="btn full" data-upload>${icon('upload')}${t('upload')}</button>
+        <div class="error"></div>
+        ${popupButtonsHtml(null)}`);
+
+    const errorMsg = box.querySelector('.error');
 
     // Part 1: scenarios saved in this browser
-    box.appendChild(createElement('label', 'popup-label', 'Scenarios saved in this browser:'));
-
-    const errorMsg = createErrorMessage();
-
-    if (scenarioNames.length === 0) {
-        box.appendChild(createElement('div', 'popup-text popup-small', 'There are no saved scenarios yet.'));
-    } else {
-        const select = createElement('select', 'popup-select');
-        scenarioNames.forEach((name) => {
-            const option = createElement('option', null, name);
-            option.value = name;
-            select.appendChild(option);
-        });
-
-        // Pre-select the active scenario, if any
-        const activeName = getActiveScenarioName();
-        if (activeName && scenarioNames.includes(activeName)) {
-            select.value = activeName;
-        }
-
-        box.appendChild(select);
-
-        const loadButton = createButton('Load selected scenario', 'btn-dark', () => {
-            const result = loadScenario(select.value);
-
+    box.querySelectorAll('[data-index]').forEach((button) => {
+        button.onclick = () => {
+            const result = loadScenario(scenarios[Number(button.dataset.index)].name);
             if (!result.success) {
-                errorMsg.innerText = result.error;
+                errorMsg.textContent = result.error;
                 return;
             }
-
-            showSquares(result.squares, result.gridSize);
             close();
-        });
-        box.appendChild(loadButton);
-        select.focus();
-    }
+            showSquares(result.squares, result.gridSize);
+        };
+    });
 
     // Part 2: upload from a file
-    box.appendChild(createElement('div', 'popup-separator'));
-    box.appendChild(createElement('label', 'popup-label', 'Or load a downloaded scenario file (.json):'));
-
-    const fileInput = createElement('input');
-    fileInput.type = 'file';
-    fileInput.accept = '.json,application/json';
-    fileInput.hidden = true;
-    box.appendChild(fileInput);
-
-    const uploadButton = createButton('Upload from file', 'btn-dark', () => {
-        errorMsg.innerText = '';
+    const fileInput = box.querySelector('input[type=file]');
+    box.querySelector('[data-upload]').onclick = () => {
+        errorMsg.textContent = '';
         fileInput.click();
-    });
-    box.appendChild(uploadButton);
+    };
 
     fileInput.onchange = async () => {
         const file = fileInput.files[0];
@@ -622,42 +503,36 @@ function openLoadScenarioPopup() {
         try {
             text = await file.text();
         } catch (e) {
-            errorMsg.innerText = 'The file could not be read.';
+            errorMsg.textContent = t('uploadReadError');
             return;
         }
 
         const parsed = parseScenarioFile(text, file.name);
         if (!parsed.success) {
-            errorMsg.innerText = parsed.error;
+            errorMsg.textContent = parsed.error;
             return;
         }
+
+        close();
 
         if (scenarioExists(parsed.name)) {
-            // Name conflict: ask for a different name in the same pop-up
-            showUploadNameConflict(box, close, parsed);
-            return;
+            openUploadNameConflictPopup(parsed);
+        } else {
+            saveUploadedScenario(parsed.name, parsed);
         }
-
-        saveUploadedScenario(parsed.name, parsed.squares, parsed.gridSize, errorMsg, close);
     };
-
-    box.appendChild(errorMsg);
-    box.appendChild(createButton('Cancel', 'btn-dark', close));
 }
 
-// Saves an uploaded scenario in the browser, makes it active and shows it
-function saveUploadedScenario(name, uploadedSquares, gridSize, errorMsg, close) {
+// Saves an uploaded scenario in the browser, makes it active and shows it.
+// Returns an error text, or nothing on success.
+function saveUploadedScenario(name, parsed) {
     // Squares outside Switzerland are not taken over
-    const squares = filterSwissSquares(uploadedSquares, gridSize);
-    const result = saveScenario(name, squares, gridSize);
+    const squares = filterSwissSquares(parsed.squares, parsed.gridSize);
+    const result = saveScenario(name, squares, parsed.gridSize);
+    if (!result.success) return result.error;
 
-    if (!result.success) {
-        errorMsg.innerText = result.error;
-        return;
-    }
-
-    showSquares(squares, gridSize);
-    close();
+    showSquares(squares, parsed.gridSize);
+    showToast(t('savedToast', { name: result.name }));
 }
 
 // Suggests a free name: "Name (2)", "Name (3)", ...
@@ -669,70 +544,31 @@ function suggestFreeName(baseName) {
     return `${baseName} (${number})`;
 }
 
-// Replaces the content of the load pop-up with the name conflict form
-function showUploadNameConflict(box, close, parsed) {
-    box.replaceChildren();
+function openUploadNameConflictPopup(parsed) {
+    const intro = `<p>${t('conflictText', { name: esc(parsed.name) })}</p>`;
 
-    box.appendChild(createElement('div', 'popup-text',
-        `A scenario named "${parsed.name}" already exists in this browser. ` +
-        'Two scenarios cannot have the same name.'));
-    box.appendChild(createElement('label', 'popup-label', 'Name for the uploaded scenario:'));
-
-    const input = createTextInput(suggestFreeName(parsed.name));
-    box.appendChild(input);
-
-    const errorMsg = createErrorMessage();
-    box.appendChild(errorMsg);
-
-    const saveButton = createButton('Save', 'btn-dark', () => {
-        if (input.value.trim() === '') {
-            errorMsg.innerText = 'Please enter a name.';
-            return;
-        }
-        saveUploadedScenario(input.value.trim(), parsed.squares, parsed.gridSize, errorMsg, close);
+    openNamePopup(t('conflictTitle'), intro, suggestFreeName(parsed.name), '', (name) => {
+        if (scenarioExists(name)) return t('nameExists', { name });
+        return saveUploadedScenario(name, parsed);
     });
-    const cancelButton = createButton('Cancel', 'btn-dark', close);
-
-    box.appendChild(createButtonRow(saveButton, cancelButton));
-    submitOnEnter(input, saveButton);
-    input.focus();
-    input.select();
 }
 
 // ---------------------------------------------------------
-// Pop-up: delete active scenario
+// Toast: short message at the top that disappears by itself
 // ---------------------------------------------------------
 
-function openDeleteScenarioPopup() {
-    const activeName = getActiveScenarioName();
+let toastTimer = null;
 
-    // No active scenario: say so right away instead of asking for confirmation
-    if (!activeName) {
-        openMessagePopup('No scenario is active.');
-        return;
+function showToast(text) {
+    let toast = document.querySelector('.toast');
+    if (!toast) {
+        toast = document.createElement('div');
+        toast.className = 'toast';
+        toast.setAttribute('role', 'status');
+        document.body.appendChild(toast);
     }
-
-    const { box, close } = openPopup();
-
-    box.appendChild(createElement('label', 'popup-text', `Do you want to delete the scenario "${activeName}"?`));
-
-    const errorMsg = createErrorMessage();
-    box.appendChild(errorMsg);
-
-    const confirmButton = createButton('Yes, delete', 'btn-dark', () => {
-        const result = deleteScenario(activeName);
-
-        if (!result.success) {
-            errorMsg.innerText = result.error;
-            return;
-        }
-
-        // Clear the squares shown on the map
-        showSquares([]);
-        close();
-    });
-
-    const cancelButton = createButton('No, exit', 'btn-dark', close);
-
-    box.appendChild(createButtonRow(confirmButton, cancelButton));
+    toast.textContent = text;
+    toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.remove('show'), 2600);
 }
