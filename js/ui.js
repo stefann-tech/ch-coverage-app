@@ -20,7 +20,7 @@ import {
 import { getGridSize, setGridSize, filterSwissSquares, getSwissSquareCount } from './grid.js';
 import { downloadScenario, getDownloadFileName, parseScenarioFile } from './fileio.js';
 import { COLORS, GRID_SIZES } from './config.js';
-import { t } from './i18n.js';
+import { t, getLanguage, setLanguage, LANGUAGES } from './i18n.js';
 
 let panel = null;
 
@@ -93,6 +93,7 @@ export function renderPanel() {
     if (!panel) return;
 
     panel.classList.toggle('collapsed', panelState.collapsed);
+    panel.setAttribute('aria-label', t('menu'));
     panel.innerHTML =
         headerHtml() +
         '<div class="panel-body">' +
@@ -126,6 +127,11 @@ function headerHtml() {
             </button>
             <div class="head-top">
                 <h1>${t('appTitle')}</h1>
+                <div class="lang" role="group" aria-label="${t('language')}">
+                    ${LANGUAGES.map((code) => `
+                        <button data-action="lang" data-lang="${code}" class="${code === getLanguage() ? 'on' : ''}"
+                            aria-pressed="${code === getLanguage()}">${code.toUpperCase()}</button>`).join('')}
+                </div>
             </div>
             <div class="head-links">
                 <button class="btn small" data-action="about">${t('about')}</button>
@@ -177,7 +183,7 @@ function drawHtml() {
             ${Object.keys(COLORS).map((id) => `
                 <button class="color ${id === getCurrentColor() ? 'on' : ''}" data-action="color" data-color="${id}"
                     style="--fill: ${COLORS[id].fill}; --stroke: ${COLORS[id].stroke}"
-                    title="${COLORS[id].label}" aria-label="${COLORS[id].label}"></button>`).join('')}
+                    title="${t('color_' + id)}" aria-label="${t('color_' + id)}"></button>`).join('')}
         </div>`;
 
     return html;
@@ -216,6 +222,10 @@ function downloadHtml() {
 // ---------------------------------------------------------
 
 const panelActions = {
+    lang: (element) => {
+        setLanguage(element.dataset.lang);
+        renderPanel();
+    },
     sheet: () => {
         panelState.collapsed = !panelState.collapsed;
         renderPanel();
@@ -509,7 +519,7 @@ function openLoadPopup() {
 
         const parsed = parseScenarioFile(text, file.name);
         if (!parsed.success) {
-            errorMsg.textContent = parsed.error;
+            errorMsg.textContent = t(parsed.errorKey);
             return;
         }
 

@@ -1,14 +1,22 @@
 // i18n.js
-// All texts shown in the panel and in the pop-ups.
-// For now English only; German follows (backlog #16).
+// All texts shown in the panel and in the pop-ups, in English and German.
+//
+// Language: on the first visit taken from the browser setting (German if the browser
+// language is German, otherwise English); after a switch, the choice is remembered
+// in localStorage under its own key (not inside the scenarios).
 //
 // Placeholders like {name} are replaced by t(). Texts may contain HTML,
 // so values inserted into HTML must be escaped by the caller.
+
+export const LANGUAGES = ['de', 'en'];
+
+const LANGUAGE_KEY = 'swissGridLanguage';
 
 const TEXTS = {
   en: {
     appTitle: 'Swiss Grid App',
     menu: 'Menu',
+    language: 'Language',
     about: 'About the app',
     howTo: 'How to use',
 
@@ -29,6 +37,12 @@ const TEXTS = {
 
     // Drawing
     color: 'Color',
+    color_col1: 'Red',
+    color_col2: 'Dark red',
+    color_col3: 'Grey',
+    color_col4: 'Yellow',
+    color_col5: 'Orange',
+    color_col6: 'Blue',
 
     // Manage scenarios
     newTitle: 'New',
@@ -74,6 +88,11 @@ const TEXTS = {
     loadOr: 'Or load a downloaded scenario file (.json)',
     upload: 'Upload from file …',
     uploadReadError: 'The file could not be read.',
+    fileNoJson: 'The file is not a valid scenario file (no valid JSON).',
+    fileNoSquares: 'The file is not a valid scenario file (no squares found).',
+    fileNewer: 'The file was created with a newer version of the app.',
+    fileBadSize: 'The file uses an unsupported square size.',
+    fileBadSquares: 'The file contains invalid squares.',
     conflictTitle: 'Name already exists',
     conflictText: 'A scenario named "{name}" already exists in this browser. ' +
       'Please choose a different name for the uploaded scenario.',
@@ -110,10 +129,158 @@ const TEXTS = {
       '<h3>Where is my data?</h3><p>Scenarios are stored only in this browser on this device. ' +
       'Download a scenario as a file to keep a copy or to move it to another device, and load it ' +
       'again with "Load scenario" → "Upload from file".</p>'
+  },
+
+  de: {
+    appTitle: 'Swiss Grid App',
+    menu: 'Menü',
+    language: 'Sprache',
+    about: 'Über die App',
+    howTo: 'Anleitung',
+
+    // Section bars
+    sec_info: 'Information',
+    sec_draw: 'Zeichnen',
+    sec_manage: 'Szenarien verwalten',
+    sec_download: 'Herunterladen',
+
+    // Information
+    scenario: 'Szenario',
+    draft: 'Entwurf',
+    squareSize: 'Quadratgrösse',
+    selSquares: 'Ausgewählte Quadrate',
+    notSaved: 'Nicht gespeichert',
+    autoSaved: 'Wird automatisch gespeichert',
+    saveAs: 'Als Szenario speichern …',
+
+    // Drawing
+    color: 'Farbe',
+    color_col1: 'Rot',
+    color_col2: 'Dunkelrot',
+    color_col3: 'Grau',
+    color_col4: 'Gelb',
+    color_col5: 'Orange',
+    color_col6: 'Blau',
+
+    // Manage scenarios
+    newTitle: 'Neu',
+    newSub: 'Leeren Entwurf beginnen',
+    saveSub: 'Zeichnung unter einem Namen behalten',
+    load: 'Szenario laden …',
+    loadSub: 'Aus diesem Browser oder aus einer Datei',
+    rename: 'Umbenennen …',
+    renameSub: 'Namen des aktiven Szenarios ändern',
+    del: 'Aktives Szenario löschen',
+    delSubDraft: 'Kein Szenario aktiv',
+
+    // Download
+    dlJson: 'Szenario-Daten',
+    dlJsonSub: 'JSON-Datei, zum späteren Hochladen',
+    nothingToDownload: 'Es gibt noch nichts herunterzuladen. Färbe zuerst Quadrate ein oder lade ein Szenario.',
+    downloadedToast: '«{file}» heruntergeladen',
+
+    // General buttons
+    cancel: 'Abbrechen',
+    save: 'Speichern',
+    ok: 'OK',
+
+    // Squares
+    squares1: '1 Quadrat',
+    squaresN: '{n} Quadrate',
+
+    // Save / rename
+    nameLabel: 'Name des Szenarios',
+    enterName: 'Bitte einen Namen eingeben.',
+    nameExists: 'Ein Szenario mit dem Namen «{name}» gibt es bereits.',
+    saveTitle: 'Als Szenario speichern',
+    saveFixed: 'Nach dem Speichern wird jede Änderung in diesem Szenario automatisch gespeichert. ' +
+      'Die Quadratgrösse ({size}) kann nicht geändert werden.',
+    savedToast: 'Gespeichert als «{name}»',
+    renameTitle: 'Szenario umbenennen',
+
+    // Load / upload
+    loadTitle: 'Szenario laden',
+    loadBrowser: 'In diesem Browser gespeichert',
+    loadNone: 'In diesem Browser sind noch keine Szenarien gespeichert.',
+    loadDiscardDraft: 'Dein nicht gespeicherter Entwurf ({n}) wird ersetzt.',
+    loadOr: 'Oder eine heruntergeladene Szenario-Datei (.json) laden',
+    upload: 'Aus Datei hochladen …',
+    uploadReadError: 'Die Datei konnte nicht gelesen werden.',
+    fileNoJson: 'Die Datei ist keine gültige Szenario-Datei (kein gültiges JSON).',
+    fileNoSquares: 'Die Datei ist keine gültige Szenario-Datei (keine Quadrate gefunden).',
+    fileNewer: 'Die Datei wurde mit einer neueren Version der App erstellt.',
+    fileBadSize: 'Die Datei verwendet eine nicht unterstützte Quadratgrösse.',
+    fileBadSquares: 'Die Datei enthält ungültige Quadrate.',
+    conflictTitle: 'Name bereits vorhanden',
+    conflictText: 'In diesem Browser gibt es bereits ein Szenario mit dem Namen «{name}». ' +
+      'Bitte wähle einen anderen Namen für das hochgeladene Szenario.',
+
+    // Delete / new / square size
+    deleteTitle: 'Szenario löschen',
+    deleteText: 'Möchtest du das Szenario «{name}» wirklich löschen? Das kann nicht rückgängig gemacht werden.',
+    deleteOk: 'Löschen',
+    deletedToast: 'Szenario gelöscht',
+    discardTitle: 'Entwurf verwerfen?',
+    discardText: 'Dein Entwurf ({n}) ist nicht gespeichert und geht verloren.',
+    discardOk: 'Verwerfen',
+    newToast: 'Neuer leerer Entwurf',
+    changeSizeTitle: 'Quadratgrösse ändern?',
+    changeSizeText: 'Wenn du die Quadratgrösse auf {size} änderst, wird deine aktuelle Zeichnung entfernt ({n}).',
+    changeOk: 'Ändern',
+
+    // About / how to use (final texts follow with #13 / #14)
+    aboutText:
+      '<p>Markiere die Teile der Schweiz, die du besucht hast, auf einem Raster aus Quadraten ' +
+      '(4 bis 20 km). Zeichne frei, speichere deine Karte als Szenario und lade sie als Datei herunter.</p>' +
+      '<p>Ich habe diese App als persönliches Projekt gebaut. Mein eigenes Ziel: <strong>jedes ' +
+      '4-km-Quadrat der Schweiz besuchen.</strong></p>',
+    howToText:
+      '<h3>Zeichnen</h3><p>Klicke auf ein Quadrat, um es einzufärben, und nochmals, um es zu ' +
+      'entfernen. Die Farbe wählst du vorher unter «Zeichnen». Es werden nur Quadrate angezeigt, ' +
+      'die die Schweiz berühren.</p>' +
+      '<h3>Entwurf und Szenario</h3><p>Zu Beginn arbeitest du an einem <strong>Entwurf</strong>. ' +
+      'Die Quadratgrösse kannst du frei wechseln, aber der Entwurf wird nicht gespeichert.</p>' +
+      '<p>Ein <strong>Szenario</strong> ist eine gespeicherte Karte mit Namen. Klicke auf «Als ' +
+      'Szenario speichern», um deinen Entwurf zu behalten. Ab dann wird jede Änderung automatisch ' +
+      'gespeichert. Die Quadratgrösse ist bei einem Szenario fest.</p>' +
+      '<h3>Verwalten</h3><p>«Neu» beginnt einen leeren Entwurf. Unter «Szenarien verwalten» ' +
+      'kannst du Szenarien laden, umbenennen oder löschen.</p>' +
+      '<h3>Wo sind meine Daten?</h3><p>Szenarien werden nur in diesem Browser auf diesem Gerät ' +
+      'gespeichert. Lade ein Szenario als Datei herunter, um eine Kopie zu behalten oder es auf ' +
+      'ein anderes Gerät zu bringen, und lade es mit «Szenario laden» → «Aus Datei hochladen» ' +
+      'wieder hoch.</p>'
   }
 };
 
-let lang = 'en';
+// Remembered choice, otherwise the browser language
+function initialLanguage() {
+  try {
+    const saved = localStorage.getItem(LANGUAGE_KEY);
+    if (LANGUAGES.includes(saved)) return saved;
+  } catch (e) {
+    // localStorage not available: fall back to the browser language
+  }
+  return (navigator.language || 'en').toLowerCase().startsWith('de') ? 'de' : 'en';
+}
+
+let lang = initialLanguage();
+document.documentElement.lang = lang;
+
+export function getLanguage() {
+  return lang;
+}
+
+// Switches the language and remembers the choice
+export function setLanguage(newLang) {
+  if (!LANGUAGES.includes(newLang)) return;
+  lang = newLang;
+  document.documentElement.lang = lang;
+  try {
+    localStorage.setItem(LANGUAGE_KEY, lang);
+  } catch (e) {
+    // Not remembered, but the switch still works for this visit
+  }
+}
 
 // Returns the text for a key, with {placeholders} replaced
 export function t(key, params = {}) {

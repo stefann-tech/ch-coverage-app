@@ -96,30 +96,28 @@ export function downloadScenario(name, squares, gridSize) {
  * Reads and checks the content of an uploaded file.
  * fileText: content of the file as text.
  * fileName: name of the file (used as scenario name if the file has none).
- * Returns { success: true, name, squares, gridSize } or { success: false, error: "..." }.
+ * Returns { success: true, name, squares, gridSize } or { success: false, errorKey }.
+ * errorKey is a text key in i18n.js (fileNoJson, fileNoSquares, fileNewer, fileBadSize, fileBadSquares).
  */
 export function parseScenarioFile(fileText, fileName) {
   let data;
   try {
     data = JSON.parse(fileText);
   } catch (e) {
-    return { success: false, error: "The file is not a valid scenario file (no valid JSON)." };
+    return { success: false, errorKey: "fileNoJson" };
   }
 
   if (typeof data !== "object" || data === null || !Array.isArray(data.squares)) {
-    return { success: false, error: "The file is not a valid scenario file (no squares found)." };
+    return { success: false, errorKey: "fileNoSquares" };
   }
 
   if (typeof data.formatVersion === "number" && data.formatVersion > FORMAT_VERSION) {
-    return { success: false, error: "The file was created with a newer version of the app." };
+    return { success: false, errorKey: "fileNewer" };
   }
 
   const gridSize = data.gridSize === undefined ? DEFAULT_GRID_SIZE : data.gridSize;
   if (!GRID_SIZES.includes(gridSize)) {
-    return {
-      success: false,
-      error: "The file uses an unsupported square size.",
-    };
+    return { success: false, errorKey: "fileBadSize" };
   }
 
   // Check every square; unknown colors fall back to the default color
@@ -130,7 +128,7 @@ export function parseScenarioFile(fileText, fileName) {
     const id = Array.isArray(entry) ? entry[0] : undefined;
 
     if (typeof id !== "string" || !SQUARE_ID_PATTERN.test(id) || !fitsGrid(id, gridSize)) {
-      return { success: false, error: "The file contains invalid squares." };
+      return { success: false, errorKey: "fileBadSquares" };
     }
 
     if (seen.has(id)) continue; // ignore duplicates
