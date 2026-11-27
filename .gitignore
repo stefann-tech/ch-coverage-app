@@ -15,3 +15,6 @@ Thumbs.db
 # Raw input data for tools/ (downloaded, not committed)
 tools/data/
 __pycache__/
+
+# Design drafts (PDF, kept locally only)
+*.pdf
