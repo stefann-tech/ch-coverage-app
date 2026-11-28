@@ -96,7 +96,7 @@ export function downloadScenario(name, squares, gridSize) {
  * Reads and checks the content of an uploaded file.
  * fileText: content of the file as text.
  * fileName: name of the file (used as scenario name if the file has none).
- * Returns { success: true, name, squares, gridSize } or { success: false, errorKey }.
+ * Returns { success: true, name, squares, gridSize, exportedAt } or { success: false, errorKey }.
  * errorKey is a text key in i18n.js (fileNoJson, fileNoSquares, fileNewer, fileBadSize, fileBadSquares).
  */
 export function parseScenarioFile(fileText, fileName) {
@@ -144,5 +144,8 @@ export function parseScenarioFile(fileText, fileName) {
     name = fileName.replace(/\.json$/i, "").trim() || "Uploaded scenario";
   }
 
-  return { success: true, name, squares, gridSize };
+  // Export date (ISO text), used as "as of" date in the shared view
+  const exportedAt = typeof data.exportedAt === "string" ? data.exportedAt : null;
+
+  return { success: true, name, squares, gridSize, exportedAt };
 }

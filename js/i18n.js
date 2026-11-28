@@ -110,12 +110,23 @@ const TEXTS = {
     changeSizeText: 'Changing the square size to {size} removes your current drawing ({n}).',
     changeOk: 'Change',
 
-    // About / how to use (final texts follow with #13 / #14)
+    // Read-only view of the owner's scenario (?view=shared)
+    sharedTitle: 'Stefan Naef – my progress',
+    sharedGoal: 'Goal: visit every 4 km square in Switzerland',
+    sharedVisited: 'squares visited',
+    sharedAsOf: 'As of {date}',
+    sharedLoading: 'Loading …',
+    sharedError: 'The progress could not be loaded. Please try again later.',
+
+    // About (intro on every start) / how to use
+    start: 'Start',
     aboutText:
       '<p>Mark the parts of Switzerland you have visited on a grid of squares (4 to 20 km). ' +
       'Draw freely, save your map as a scenario and download it as a file.</p>' +
-      '<p>I built this app as a personal project. My own goal: <strong>visit every ' +
-      '4 km square in Switzerland.</strong></p>',
+      '<h3>About the author</h3>' +
+      '<p>My name is Stefan Naef, and I built this app as a personal project. My own goal: ' +
+      '<strong>visit every 4 km square in Switzerland.</strong> ' +
+      '<a class="text-link" href="?view=shared" target="_blank" rel="noopener">See my progress</a></p>',
     howToText:
       '<h3>Draw</h3><p>Click a square to color it, click again to remove it. ' +
       'Choose the color under "Drawing" first. Only squares that touch Switzerland are shown.</p>' +
@@ -124,8 +135,8 @@ const TEXTS = {
       '<p>A <strong>scenario</strong> is a saved map with a name. Click "Save as scenario" to keep ' +
       'your draft. From then on, every change is saved automatically. The square size is fixed ' +
       'for a scenario.</p>' +
-      '<h3>Manage</h3><p>"New" starts an empty draft. Load, rename or delete scenarios under ' +
-      '"Manage scenarios".</p>' +
+      '<h3>Manage scenarios</h3><p>"New" starts an empty draft. You can also load, rename or ' +
+      'delete saved scenarios here.</p>' +
       '<h3>Where is my data?</h3><p>Scenarios are stored only in this browser on this device. ' +
       'Download a scenario as a file to keep a copy or to move it to another device, and load it ' +
       'again with "Load scenario" → "Upload from file".</p>'
@@ -228,12 +239,23 @@ const TEXTS = {
     changeSizeText: 'Wenn du die Quadratgrösse auf {size} änderst, wird deine aktuelle Zeichnung entfernt ({n}).',
     changeOk: 'Ändern',
 
-    // About / how to use (final texts follow with #13 / #14)
+    // Read-only view of the owner's scenario (?view=shared)
+    sharedTitle: 'Stefan Naef – mein Fortschritt',
+    sharedGoal: 'Ziel: jedes 4-km-Quadrat der Schweiz besuchen',
+    sharedVisited: 'Quadrate besucht',
+    sharedAsOf: 'Stand: {date}',
+    sharedLoading: 'Wird geladen …',
+    sharedError: 'Der Fortschritt konnte nicht geladen werden. Bitte versuche es später nochmals.',
+
+    // About (intro on every start) / how to use
+    start: 'Los geht’s',
     aboutText:
       '<p>Markiere die Teile der Schweiz, die du besucht hast, auf einem Raster aus Quadraten ' +
       '(4 bis 20 km). Zeichne frei, speichere deine Karte als Szenario und lade sie als Datei herunter.</p>' +
-      '<p>Ich habe diese App als persönliches Projekt gebaut. Mein eigenes Ziel: <strong>jedes ' +
-      '4-km-Quadrat der Schweiz besuchen.</strong></p>',
+      '<h3>Über den Autor</h3>' +
+      '<p>Mein Name ist Stefan Naef, ich habe diese App als persönliches Projekt gebaut. ' +
+      'Mein eigenes Ziel: <strong>jedes 4-km-Quadrat der Schweiz besuchen.</strong> ' +
+      '<a class="text-link" href="?view=shared" target="_blank" rel="noopener">Meinen Fortschritt ansehen</a></p>',
     howToText:
       '<h3>Zeichnen</h3><p>Klicke auf ein Quadrat, um es einzufärben, und nochmals, um es zu ' +
       'entfernen. Die Farbe wählst du vorher unter «Zeichnen». Es werden nur Quadrate angezeigt, ' +
@@ -243,8 +265,8 @@ const TEXTS = {
       '<p>Ein <strong>Szenario</strong> ist eine gespeicherte Karte mit Namen. Klicke auf «Als ' +
       'Szenario speichern», um deinen Entwurf zu behalten. Ab dann wird jede Änderung automatisch ' +
       'gespeichert. Die Quadratgrösse ist bei einem Szenario fest.</p>' +
-      '<h3>Verwalten</h3><p>«Neu» beginnt einen leeren Entwurf. Unter «Szenarien verwalten» ' +
-      'kannst du Szenarien laden, umbenennen oder löschen.</p>' +
+      '<h3>Szenarien verwalten</h3><p>«Neu» beginnt einen leeren Entwurf. Ausserdem kannst du ' +
+      'hier gespeicherte Szenarien laden, umbenennen oder löschen.</p>' +
       '<h3>Wo sind meine Daten?</h3><p>Szenarien werden nur in diesem Browser auf diesem Gerät ' +
       'gespeichert. Lade ein Szenario als Datei herunter, um eine Kopie zu behalten oder es auf ' +
       'ein anderes Gerät zu bringen, und lade es mit «Szenario laden» → «Aus Datei hochladen» ' +

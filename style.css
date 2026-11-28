@@ -588,3 +588,64 @@ button, input { font: inherit; color: inherit; line-height: 1.25; }
   .sec > summary { padding: 9px 16px 10px; }
 
 }
+
+/* ---------------------------------------------------------
+   Shared view (?view=shared): small info card instead of the panel
+   --------------------------------------------------------- */
+
+.shared-card {
+  position: fixed;
+  top: 12px;
+  left: 12px;
+  width: 280px;
+  padding: 14px 16px 12px;
+  background: var(--panel);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  z-index: 1000;
+}
+
+.shared-card h1 {
+  margin: 0 0 4px;
+  font-size: 16px;
+  font-weight: 650;
+}
+
+.shared-goal {
+  margin: 0 0 10px;
+  color: var(--muted);
+}
+
+.shared-count {
+  font-size: 15px;
+}
+
+.shared-count strong {
+  font-size: 24px;
+  font-weight: 650;
+}
+
+.shared-percent {
+  margin-left: 6px;
+  padding: 1px 7px 2px;
+  border-radius: 999px;
+  background: var(--ok-bg);
+  color: var(--ok);
+  font-size: 12px;
+  font-weight: 600;
+  vertical-align: 3px;
+}
+
+.shared-date { margin-top: 6px; }
+
+@media (max-width: 700px) {
+  .shared-card {
+    top: auto;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    width: auto;
+    border-radius: 14px 14px 0 0;
+    padding-bottom: calc(12px + env(safe-area-inset-bottom));
+  }
+}

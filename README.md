@@ -18,6 +18,21 @@ An interactive map of Switzerland with a grid of squares (4, 5, 10 or 20 km). Cl
 - Works on desktop and smartphone (the menu becomes a panel at the bottom of the screen)
 - German and English (chosen from the browser language on the first visit, switch DE / EN in the panel)
 
+## Shared progress (read-only view)
+
+The intro links to the author's own progress: `index.html?view=shared` opens the map in a new tab
+with the scenario stored in `shared/SN_SQ4_p.json` (read-only, no menu, no editing). Visitors'
+own scenarios are not touched.
+
+To update it:
+
+1. In the app, load the scenario and choose **Download → Scenario data**. The file has the same
+   name (`SN_SQ4_p.json`) as long as the scenario keeps its name.
+2. On github.com, open the folder `shared/`, choose **Add file → Upload files**, drop the file
+   and commit. GitHub Pages is updated after about a minute.
+
+If the file name changes, adjust `SHARED_SCENARIO_FILE` in `js/config.js`.
+
 ## Privacy and storage
 
 Scenarios are stored only in your own browser (`localStorage`). Nothing is sent to a server, and other users cannot see your scenarios. Clearing your browser data deletes them.
@@ -61,6 +76,7 @@ swiss-map-app/
 ├── style.css           Styling
 ├── start-server.bat    Starts a local web server (Windows)
 ├── BACKLOG.md          Open change proposals
+├── shared/            Author's scenario for the read-only view
 └── js/
     ├── main.js         App start and coordination
     ├── config.js       Constants and configuration
@@ -71,6 +87,7 @@ swiss-map-app/
     ├── fileio.js       Download and upload of scenario files
     ├── swiss-squares.js  Generated list of squares that touch Switzerland
     ├── i18n.js         All texts in German and English, language choice
+    ├── shared.js       Read-only view of the shared scenario (?view=shared)
     └── ui.js           Side panel (bottom sheet on mobile) and pop-ups
 tools/
 └── build_swiss_squares.py  Generates js/swiss-squares.js from swisstopo data

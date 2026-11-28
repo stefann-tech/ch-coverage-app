@@ -230,7 +230,7 @@ const panelActions = {
         panelState.collapsed = !panelState.collapsed;
         renderPanel();
     },
-    about: () => openTextPopup(t('appTitle'), t('aboutText')),
+    about: () => openIntroPopup(),
     howto: () => openTextPopup(t('howTo'), t('howToText')),
     save: () => openSavePopup(),
     rename: () => openRenamePopup(),
@@ -342,15 +342,21 @@ function popupButtonsHtml(okLabel, okClass = 'primary') {
         </div>`;
 }
 
-// Pop-up with a title, text (HTML) and an OK button
-function openTextPopup(title, html) {
+// Pop-up with a title, text (HTML) and one button that closes it
+function openTextPopup(title, html, buttonLabel = t('ok')) {
     const { box } = openPopup(`
         <h2>${title}</h2>
         <div class="prose">${html}</div>
         <div class="popup-actions">
-            <button class="btn primary" data-close>${t('ok')}</button>
+            <button class="btn primary" data-close>${buttonLabel}</button>
         </div>`, 'wide');
     box.querySelector('[data-close]').focus();
+}
+
+// Intro: shown on every start (main.js) and via "About the app".
+// The link to the owner's progress opens the shared view in a new tab.
+export function openIntroPopup() {
+    openTextPopup(t('appTitle'), t('aboutText'), t('start'));
 }
 
 // Confirmation pop-up; onOk runs after the pop-up has closed

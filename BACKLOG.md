@@ -14,44 +14,12 @@ quickly what the app does, it must look polished, and it must work on a smartpho
 2. ~~Phase 2 – Scenario management: #6, #12, #8, #1~~ (done)
 3. ~~Phase 3 – Grid: #11, #10~~ (done)
 4. ~~Phase 4 – Look and usability: #15 design, #18 mobile, #16 DE/EN~~ (done)
-5. Phase 5 – For CV visitors: #13 intro, #14 info/how-to buttons, #9 shared scenario
+5. ~~Phase 5 – For CV visitors: #13 intro, #14 info/how-to buttons, #9 shared scenario~~ (done)
 6. Phase 6 – Image download: #20
 7. Phase 7 – Name and rename: #17 (finish the how-to text after it)
 8. Phase 8 – Commune mode: #19 (least important, comes last)
 
 ## Open
-
-### 13. Intro pop-up on every start (S)
-- Shown every time the app starts.
-- Content: what the app does; that the owner built it; the owner's project to visit all
-  4 km squares; link to the owner's current progress (#9).
-- Link to the progress as a blue text link at the end of the text, no button.
-- No "Don't show again" option for now (was prepared in the prototype, commit 2ce1d8a):
-  the same pop-up opens via "About the app" (#14), where the option makes no sense.
-- Not shown in the shared read-only view (#9).
-- Text provided by the owner, in DE and EN.
-
-### 14. Buttons "Info about the app" and "How to use" (S)
-- The two buttons already exist in the panel head (Phase 4) and open pop-ups with
-  provisional texts (`aboutText` / `howToText` in `js/i18n.js`).
-- "About the app" opens the intro pop-up (#13).
-- "How to use" opens the instructions as a pop-up (structured in short sections).
-- Instructions are rewritten: explain what a "scenario" is, and cover the new features
-  (image download #20, later commune mode #19). Final text after #17; extend after #19.
-
-### 9. Shared owner scenario, read-only (M)
-- Linked from the intro pop-up (#13), opens in a new browser tab
-  (e.g. `index.html?view=shared`).
-- Loads a JSON file stored in the repository (e.g. `shared/progress.json`, same format as
-  the scenario download).
-- Shows the scenario like a picture: map with the colored squares, same zoom and pan as in
-  the app, but no menu, no clicking on squares, no editing, no taking over as own scenario.
-  At most a small title, number of squares and "status as of <date>" (from `exportedAt`).
-- Must not read or change the visitor's own scenarios in localStorage.
-- Easy update by the owner (regular updates): download the scenario in the app, then
-  replace the file on github.com via "Add file → Upload files" (no git needed).
-  GitHub Pages is online again after about a minute; loading uses a cache-busting
-  parameter so visitors see the new state.
 
 ### 20. Download the map as an image (M)
 - Choice in the download dialog: "Image of the whole map" (all of Switzerland) or
@@ -71,6 +39,8 @@ quickly what the app does, it must look polished, and it must work on a smartpho
   not redirect the old Pages URL. **Download the scenario as JSON before renaming** and
   upload it again afterwards. Renaming only the repository keeps the domain (no data loss).
 - Update README, title, git remote (`git remote set-url`).
+- Afterwards: owner reviews the how-to text (`howToText` in `js/i18n.js`) and the intro;
+  extend the how-to for the image download (#20) and later the commune mode (#19).
 - Optional alternative: own domain (e.g. `firstname-lastname.ch`) for a URL that stays stable.
 
 ### 19. Commune mode (L, 2–3 sessions)
@@ -116,3 +86,10 @@ Additional mode next to the grid mode; the grid mode stays and remains the defau
 - #16 German / English: all texts in `js/i18n.js`, DE/EN switch, browser language on the first
   visit, choice remembered in localStorage (`swissGridLanguage`)
 - Design prototype `prototype/` removed after Phase 4 (still in git history, commit 2ce1d8a)
+- #13 Intro pop-up on every start ("About the app" opens it again): what the app does, section
+  "About the author" with a text link to the owner's progress; no "Don't show again"
+- #14 Buttons "About the app" and "How to use" in the panel head; how-to explains draft and
+  scenario (to be reviewed again after #17 / #20)
+- #9 Shared owner scenario: `index.html?view=shared` shows `shared/SN_SQ4_p.json` read-only
+  (map with squares, info card with count, percentage and "as of" date; no panel, no clicks,
+  visitors' scenarios untouched); updated by replacing the file on github.com (see README)
