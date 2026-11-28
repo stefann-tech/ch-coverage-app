@@ -58,6 +58,9 @@ export const COLORS = {
   col6: { label: "Blue",      fill: "rgba(0, 153, 255, 0.3)",   stroke: "rgba(0, 0, 255, 0.7)" }
 };
 
+// Owner's GitHub profile, linked as contact in the privacy notice
+export const OWNER_PROFILE_URL = "https://github.com/stefann-tech";
+
 // Owner's scenario, shown read-only with index.html?view=shared (linked from the intro).
 // To update it: download the scenario in the app (the file gets the same name) and replace
 // this file in the repository, e.g. on github.com via "Add file" → "Upload files".

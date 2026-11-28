@@ -20,7 +20,7 @@ import {
 import { getGridSize, setGridSize, filterSwissSquares, getSwissSquareCount } from './grid.js';
 import { downloadScenario, getDownloadFileName, parseScenarioFile } from './fileio.js';
 import { downloadMapImage, isImageExportBusy } from './export.js';
-import { COLORS, GRID_SIZES } from './config.js';
+import { COLORS, GRID_SIZES, OWNER_PROFILE_URL } from './config.js';
 import { t, getLanguage, setLanguage, LANGUAGES } from './i18n.js';
 
 let panel = null;
@@ -378,20 +378,31 @@ function popupButtonsHtml(okLabel, okClass = 'primary') {
 }
 
 // Pop-up with a title, text (HTML) and one button that closes it
-function openTextPopup(title, html, buttonLabel = t('ok')) {
-    const { box } = openPopup(`
+// leftHtml: optional content on the left of the button row (e.g. a small link)
+function openTextPopup(title, html, buttonLabel = t('ok'), leftHtml = '') {
+    const popup = openPopup(`
         <h2>${title}</h2>
         <div class="prose">${html}</div>
-        <div class="popup-actions">
+        <div class="popup-actions${leftHtml ? ' spread' : ''}">
+            ${leftHtml}
             <button class="btn primary" data-close>${buttonLabel}</button>
         </div>`, 'wide');
-    box.querySelector('[data-close]').focus();
+    popup.box.querySelector('[data-close]').focus();
+    return popup;
 }
 
 // Intro: shown on every start (main.js) and via "About the app".
 // The link to the owner's progress opens the shared view in a new tab.
 export function openIntroPopup() {
-    openTextPopup(t('appTitle'), t('aboutText'), t('start'));
+    const privacyLink = `<a href="#" class="text-link small" data-privacy>${t('privacyTitle')}</a>`;
+    const { box, close } = openTextPopup(t('appTitle'), t('aboutText'), t('start'), privacyLink);
+
+    // The privacy notice replaces the intro (no pop-up on top of another pop-up)
+    box.querySelector('[data-privacy]').onclick = (e) => {
+        e.preventDefault();
+        close();
+        openTextPopup(t('privacyTitle'), t('privacyText', { url: OWNER_PROFILE_URL }));
+    };
 }
 
 // Confirmation pop-up; onOk runs after the pop-up has closed

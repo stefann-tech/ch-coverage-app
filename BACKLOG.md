@@ -16,23 +16,27 @@ quickly what the app does, it must look polished, and it must work on a smartpho
 4. ~~Phase 4 – Look and usability: #15 design, #18 mobile, #16 DE/EN~~ (done)
 5. ~~Phase 5 – For CV visitors: #13 intro, #14 info/how-to buttons, #9 shared scenario~~ (done)
 6. ~~Phase 6 – Display and image download: #21 line widths per zoom level, #20 image download~~ (done)
-7. Phase 7 – Name and rename: #17 (finish the how-to text after it)
-8. Phase 8 – Commune mode: #19 (least important, comes last)
+7. ~~Phase 7 – Before the CV link: #17 name and rename, #22 privacy notice~~ (done;
+   owner reviews the how-to text and the intro)
+8. Phase 8 – Automated smoke test: #23 (safety net before the larger commune mode)
+9. Phase 9 – Commune mode: #19 (least important, comes last)
 
 ## Open
 
-### 17. GitHub username, repository name and app title (S, but data risk)
-- The owner changes the GitHub username (currently `lepti99-tech`, odd in a CV URL);
-  possibly also the repository name (`swiss-map-app`).
-- New displayed app title (currently "Swiss Grid App"; should also fit the commune mode #19).
-- **Risk:** localStorage is stored per domain. A new username means a new domain
-  (`<new>.github.io`), so the owner's scenario is no longer visible there and GitHub does
-  not redirect the old Pages URL. **Download the scenario as JSON before renaming** and
-  upload it again afterwards. Renaming only the repository keeps the domain (no data loss).
-- Update README, title, git remote (`git remote set-url`).
-- Afterwards: owner reviews the how-to text (`howToText` in `js/i18n.js`) and the intro;
-  extend the how-to for the image download (#20) and later the commune mode (#19).
-- Optional alternative: own domain (e.g. `firstname-lastname.ch`) for a URL that stays stable.
+### 23. Automated smoke test (M)
+Today every change is tested manually in the browser. A small automated test clicks through
+the app in a real browser and reports errors, so regressions are noticed early.
+- Tool: Playwright (Node.js). Needs Node packages and a browser download, so: ask before
+  installing; the packages stay out of git (`node_modules/` is already ignored).
+- Covered (first version): app loads without console errors; intro appears and closes;
+  clicking a square changes the counter; save as scenario, reload, load it again;
+  square size change in a draft; DE/EN switch; JSON download and upload; shared view
+  (`?view=shared`) shows the squares and the info card; image download of the visible
+  section produces a PNG.
+- Run locally with one command (e.g. `npm test`), documented in the README.
+- The manual test by the owner stays for look and feel; the smoke test catches broken
+  functions.
+- Optional later: run automatically on GitHub on every push (GitHub Actions).
 
 ### 19. Commune mode (L, 2–3 sessions)
 Additional mode next to the grid mode; the grid mode stays and remains the default.
@@ -90,3 +94,10 @@ Additional mode next to the grid mode; the grid mode stays and remains the defau
   hidden second map, 100 m/px, approx. 3700 x 2400 px) or visible section (screen
   resolution); white band with scenario name, number of squares, size, date and
   "© swisstopo"; JSON download stays
+- #17 New name "CH Coverage App" (fits grid and commune mode; "Swiss Grid" is a company name);
+  GitHub user `stefann-tech`, repository `ch-coverage-app`,
+  app at https://stefann-tech.github.io/ch-coverage-app/. Internal IDs unchanged for
+  compatibility: storage key `swissGridScenarios`, file ID `swiss-grid-app`
+- #22 Privacy notice: link "Privacy" in the intro pop-up (no accounts, tracking or cookies;
+  data only in the browser; swisstopo, jsDelivr and GitHub see the IP address; contact via
+  GitHub profile `OWNER_PROFILE_URL`). Optional later: host OpenLayers/proj4 in the repository

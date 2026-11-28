@@ -14,7 +14,7 @@ const LANGUAGE_KEY = 'swissGridLanguage';
 
 const TEXTS = {
   en: {
-    appTitle: 'Swiss Grid App',
+    appTitle: 'CH Coverage App',
     menu: 'Menu',
     language: 'Language',
     about: 'About the app',
@@ -125,6 +125,17 @@ const TEXTS = {
     sharedLoading: 'Loading …',
     sharedError: 'The progress could not be loaded. Please try again later.',
 
+    // Privacy notice (opened from the intro)
+    privacyTitle: 'Privacy',
+    privacyText:
+      '<p>When you use this app, the following applies:</p>' +
+      '<ul>' +
+      '<li>No accounts are created, there is no tracking and there are no cookies.</li>' +
+      '<li>All data (selected areas, scenarios, language choice) stays in your browser only.</li>' +
+      '<li>swisstopo, jsDelivr and GitHub see the IP address of visitors.</li>' +
+      '<li>Contact: <a class="text-link" href="{url}" target="_blank" rel="noopener">GitHub profile</a></li>' +
+      '</ul>',
+
     // About (intro on every start) / how to use
     start: 'Start',
     aboutText:
@@ -152,7 +163,7 @@ const TEXTS = {
   },
 
   de: {
-    appTitle: 'Swiss Grid App',
+    appTitle: 'CH Coverage App',
     menu: 'Menü',
     language: 'Sprache',
     about: 'Über die App',
@@ -262,6 +273,17 @@ const TEXTS = {
     sharedAsOf: 'Stand: {date}',
     sharedLoading: 'Wird geladen …',
     sharedError: 'Der Fortschritt konnte nicht geladen werden. Bitte versuche es später nochmals.',
+
+    // Privacy notice (opened from the intro)
+    privacyTitle: 'Datenschutz',
+    privacyText:
+      '<p>Bei der Benutzung dieser App gilt Folgendes:</p>' +
+      '<ul>' +
+      '<li>Es werden keine Konten erstellt, es gibt kein Tracking und keine Cookies.</li>' +
+      '<li>Alle Daten (ausgewählte Flächen, Szenarien, Sprachwahl) bleiben nur in deinem Browser.</li>' +
+      '<li>swisstopo, jsDelivr und GitHub sehen die IP-Adresse der Besucher.</li>' +
+      '<li>Kontakt: <a class="text-link" href="{url}" target="_blank" rel="noopener">GitHub-Profil</a></li>' +
+      '</ul>',
 
     // About (intro on every start) / how to use
     start: 'Los geht’s',

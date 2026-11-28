@@ -1,4 +1,4 @@
-/* Swiss Grid App styles.
+/* CH Coverage App styles.
    Desktop: floating panel on the left. Mobile (<= 700px): bottom sheet.
 
    Note on vertical text centering: Segoe UI (Windows) reserves more space above
@@ -461,6 +461,16 @@ button, input { font: inherit; color: inherit; line-height: 1.25; }
 }
 
 .prose h3:first-child { margin-top: 0; }
+
+.prose ul {
+  margin: 0 0 8px;
+  padding-left: 18px;
+}
+
+.prose li {
+  margin-bottom: 5px;
+  line-height: 1.45;
+}
 
 .input {
   width: 100%;

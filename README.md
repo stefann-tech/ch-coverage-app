@@ -1,8 +1,8 @@
-# Swiss Grid App
+# CH Coverage App
 
 An interactive map of Switzerland with a grid of squares (4, 5, 10 or 20 km). Click squares to color them and save your selections as named scenarios.
 
-**Live app:** https://lepti99-tech.github.io/swiss-map-app/
+**Live app:** https://stefann-tech.github.io/ch-coverage-app/
 
 ## Features
 
@@ -72,7 +72,7 @@ The app must be served through a local web server; opening `index.html` directly
 ## Project structure
 
 ```
-swiss-map-app/
+ch-coverage-app/
 ├── index.html          Main HTML page
 ├── style.css           Styling
 ├── start-server.bat    Starts a local web server (Windows)
