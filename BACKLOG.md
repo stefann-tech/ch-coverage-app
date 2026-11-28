@@ -15,20 +15,11 @@ quickly what the app does, it must look polished, and it must work on a smartpho
 3. ~~Phase 3 – Grid: #11, #10~~ (done)
 4. ~~Phase 4 – Look and usability: #15 design, #18 mobile, #16 DE/EN~~ (done)
 5. ~~Phase 5 – For CV visitors: #13 intro, #14 info/how-to buttons, #9 shared scenario~~ (done)
-6. Phase 6 – Image download: #20
+6. ~~Phase 6 – Display and image download: #21 line widths per zoom level, #20 image download~~ (done)
 7. Phase 7 – Name and rename: #17 (finish the how-to text after it)
 8. Phase 8 – Commune mode: #19 (least important, comes last)
 
 ## Open
-
-### 20. Download the map as an image (M)
-- Choice in the download dialog: "Image of the whole map" (all of Switzerland) or
-  "Image of the visible section".
-- PNG with the base map and all colored areas, plus title / scenario name, number of
-  squares, date and the required "© swisstopo" attribution.
-- Whole map: rendered in the background at a fixed large size (approx. 3000–4000 px wide),
-  independent of the current window.
-- The existing JSON download stays.
 
 ### 17. GitHub username, repository name and app title (S, but data risk)
 - The owner changes the GitHub username (currently `lepti99-tech`, odd in a CV URL);
@@ -93,3 +84,9 @@ Additional mode next to the grid mode; the grid mode stays and remains the defau
 - #9 Shared owner scenario: `index.html?view=shared` shows `shared/SN_SQ4_p.json` read-only
   (map with squares, info card with count, percentage and "as of" date; no panel, no clicks,
   visitors' scenarios untouched); updated by replacing the file on github.com (see README)
+- #21 Thinner lines when zoomed out: line width of grid and square borders and grid
+  transparency depend on the zoom level (`LINE_LEVELS` in `js/config.js`, three levels)
+- #20 Download the map as a PNG image (`js/export.js`): whole map (all of Switzerland on a
+  hidden second map, 100 m/px, approx. 3700 x 2400 px) or visible section (screen
+  resolution); white band with scenario name, number of squares, size, date and
+  "© swisstopo"; JSON download stays

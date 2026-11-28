@@ -40,6 +40,19 @@ export function getSwissSquareCount(size = gridSize) {
   return (SWISS_SQUARES[size] || []).length;
 }
 
+// Bounding box [minX, minY, maxX, maxY] in meters of all Swiss squares of a size
+export function getSwissExtent(size = gridSize) {
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  (SWISS_SQUARES[size] || []).forEach((id) => {
+    const [x, y] = getCornerFromId(id);
+    minX = Math.min(minX, x);
+    minY = Math.min(minY, y);
+    maxX = Math.max(maxX, x + size);
+    maxY = Math.max(maxY, y + size);
+  });
+  return [minX, minY, maxX, maxY];
+}
+
 // Removes squares that do not touch Switzerland from a list of [id, color] pairs
 export function filterSwissSquares(squares, size = gridSize) {
   return squares.filter(([id]) => isSwissSquare(id, size));

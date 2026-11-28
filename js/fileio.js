@@ -29,14 +29,14 @@ function fitsGrid(id, gridSize) {
 }
 
 // Today's date as YYYY-MM-DD (local time)
-function todayString() {
+export function todayString() {
   const d = new Date();
   const pad = (n) => String(n).padStart(2, "0");
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 
 // Replaces characters that are not allowed in file names
-function toSafeFileName(name) {
+export function toSafeFileName(name) {
   const safe = name.replace(/[\\/:*?"<>|]/g, "_").trim();
   return safe || "scenario";
 }

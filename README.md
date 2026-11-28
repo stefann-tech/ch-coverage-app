@@ -14,6 +14,7 @@ An interactive map of Switzerland with a grid of squares (4, 5, 10 or 20 km). Cl
 - Start with an unsaved **draft**: choose the square size freely and try things out
 - **Save as scenario** to keep it under a name; from then on every change is saved automatically and the square size is fixed
 - **New** starts an empty draft; load, rename or delete scenarios at any time
+- Download the map as a PNG image: all of Switzerland or the visible section (with name, number of squares, date and © swisstopo)
 - Download a scenario as a JSON file and upload it again later (also in another browser or on another device)
 - Works on desktop and smartphone (the menu becomes a panel at the bottom of the screen)
 - German and English (chosen from the browser language on the first visit, switch DE / EN in the panel)
@@ -85,6 +86,7 @@ swiss-map-app/
     ├── selection.js    Square selection
     ├── storage.js      Scenario management (localStorage)
     ├── fileio.js       Download and upload of scenario files
+    ├── export.js       Download of the map as a PNG image
     ├── swiss-squares.js  Generated list of squares that touch Switzerland
     ├── i18n.js         All texts in German and English, language choice
     ├── shared.js       Read-only view of the shared scenario (?view=shared)

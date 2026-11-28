@@ -56,6 +56,13 @@ const TEXTS = {
     delSubDraft: 'No scenario is active',
 
     // Download
+    dlWhole: 'Image of the whole map',
+    dlWholeSub: 'All of Switzerland, PNG',
+    dlVisible: 'Image of the visible section',
+    dlVisibleSub: 'What you see right now, PNG',
+    imageBusy: 'Creating image …',
+    imageError: 'The image could not be created. Please try again.',
+    imageAttribution: 'Map: © swisstopo',
     dlJson: 'Scenario data',
     dlJsonSub: 'JSON file, to upload again later',
     nothingToDownload: 'There is nothing to download yet. Color some squares or load a scenario first.',
@@ -122,7 +129,7 @@ const TEXTS = {
     start: 'Start',
     aboutText:
       '<p>Mark the parts of Switzerland you have visited on a grid of squares (4 to 20 km). ' +
-      'Draw freely, save your map as a scenario and download it as a file.</p>' +
+      'Draw freely, save your map as a scenario and download it as an image.</p>' +
       '<h3>About the author</h3>' +
       '<p>My name is Stefan Naef, and I built this app as a personal project. My own goal: ' +
       '<strong>visit every 4 km square in Switzerland.</strong> ' +
@@ -137,6 +144,8 @@ const TEXTS = {
       'for a scenario.</p>' +
       '<h3>Manage scenarios</h3><p>"New" starts an empty draft. You can also load, rename or ' +
       'delete saved scenarios here.</p>' +
+      '<h3>Download</h3><p>Save the map as an image (PNG): either all of Switzerland or the section ' +
+      'you see right now.</p>' +
       '<h3>Where is my data?</h3><p>Scenarios are stored only in this browser on this device. ' +
       'Download a scenario as a file to keep a copy or to move it to another device, and load it ' +
       'again with "Load scenario" → "Upload from file".</p>'
@@ -185,6 +194,13 @@ const TEXTS = {
     delSubDraft: 'Kein Szenario aktiv',
 
     // Download
+    dlWhole: 'Bild der ganzen Karte',
+    dlWholeSub: 'Ganze Schweiz, PNG',
+    dlVisible: 'Bild des sichtbaren Ausschnitts',
+    dlVisibleSub: 'Was du gerade siehst, PNG',
+    imageBusy: 'Bild wird erstellt …',
+    imageError: 'Das Bild konnte nicht erstellt werden. Bitte versuche es nochmals.',
+    imageAttribution: 'Karte: © swisstopo',
     dlJson: 'Szenario-Daten',
     dlJsonSub: 'JSON-Datei, zum späteren Hochladen',
     nothingToDownload: 'Es gibt noch nichts herunterzuladen. Färbe zuerst Quadrate ein oder lade ein Szenario.',
@@ -251,7 +267,7 @@ const TEXTS = {
     start: 'Los geht’s',
     aboutText:
       '<p>Markiere die Teile der Schweiz, die du besucht hast, auf einem Raster aus Quadraten ' +
-      '(4 bis 20 km). Zeichne frei, speichere deine Karte als Szenario und lade sie als Datei herunter.</p>' +
+      '(4 bis 20 km). Zeichne frei, speichere deine Karte als Szenario und lade sie als Bild herunter.</p>' +
       '<h3>Über den Autor</h3>' +
       '<p>Mein Name ist Stefan Naef, ich habe diese App als persönliches Projekt gebaut. ' +
       'Mein eigenes Ziel: <strong>jedes 4-km-Quadrat der Schweiz besuchen.</strong> ' +
@@ -267,6 +283,8 @@ const TEXTS = {
       'gespeichert. Die Quadratgrösse ist bei einem Szenario fest.</p>' +
       '<h3>Szenarien verwalten</h3><p>«Neu» beginnt einen leeren Entwurf. Ausserdem kannst du ' +
       'hier gespeicherte Szenarien laden, umbenennen oder löschen.</p>' +
+      '<h3>Herunterladen</h3><p>Speichere die Karte als Bild (PNG): entweder die ganze Schweiz oder ' +
+      'den Ausschnitt, den du gerade siehst.</p>' +
       '<h3>Wo sind meine Daten?</h3><p>Szenarien werden nur in diesem Browser auf diesem Gerät ' +
       'gespeichert. Lade ein Szenario als Datei herunter, um eine Kopie zu behalten oder es auf ' +
       'ein anderes Gerät zu bringen, und lade es mit «Szenario laden» → «Aus Datei hochladen» ' +

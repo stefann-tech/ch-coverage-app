@@ -19,6 +19,7 @@ import {
 } from './selection.js';
 import { getGridSize, setGridSize, filterSwissSquares, getSwissSquareCount } from './grid.js';
 import { downloadScenario, getDownloadFileName, parseScenarioFile } from './fileio.js';
+import { downloadMapImage, isImageExportBusy } from './export.js';
 import { COLORS, GRID_SIZES } from './config.js';
 import { t, getLanguage, setLanguage, LANGUAGES } from './i18n.js';
 
@@ -55,6 +56,8 @@ const ICON_PATHS = {
     pencil: '<path d="M4 20h4L19 9l-4-4L4 16z"/>',
     trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
     file: '<path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6"/>',
+    image: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 17l-5-5-9 8"/>',
+    frame: '<path d="M3 8V3h5M16 3h5v5M21 16v5h-5M8 21H3v-5"/>',
     upload: '<path d="M12 16V4M7 9l5-5 5 5M4 20h16"/>'
 };
 
@@ -213,8 +216,11 @@ function manageHtml() {
 }
 
 function downloadHtml() {
-    // Image downloads follow with backlog #20
-    return rowHtml('download-json', 'file', t('dlJson'), t('dlJsonSub'));
+    return (
+        rowHtml('download-whole', 'image', t('dlWhole'), t('dlWholeSub')) +
+        rowHtml('download-visible', 'frame', t('dlVisible'), t('dlVisibleSub')) +
+        rowHtml('download-json', 'file', t('dlJson'), t('dlJsonSub'))
+    );
 }
 
 // ---------------------------------------------------------
@@ -242,6 +248,8 @@ const panelActions = {
         setCurrentColor(element.dataset.color);
         renderPanel();
     },
+    'download-whole': () => downloadImage('whole'),
+    'download-visible': () => downloadImage('visible'),
     'download-json': () => downloadJson()
 };
 
@@ -301,6 +309,33 @@ function downloadJson() {
 
     downloadScenario(name, getSquaresAsArray(), getGridSize());
     showToast(t('downloadedToast', { file: getDownloadFileName(name) }));
+}
+
+// Map image (PNG): "whole" = all of Switzerland, "visible" = the current map section
+async function downloadImage(kind) {
+    if (isImageExportBusy()) return;
+
+    const name = getActiveScenarioName();
+    const count = getSquareCount();
+    const date = new Date().toLocaleDateString('de-CH');
+
+    showToast(t('imageBusy'), 0);
+    try {
+        const fileName = await downloadMapImage(kind, {
+            scenarioName: name,
+            gridSize: getGridSize(),
+            footer: {
+                title: name || t('draft'),
+                details: `${squaresText(count)} / ${fmt(getSwissSquareCount())} · ${sizeText(getGridSize())}`,
+                date: `${t('appTitle')} · ${date}`,
+                attribution: t('imageAttribution')
+            }
+        });
+        showToast(t('downloadedToast', { file: fileName }));
+    } catch (e) {
+        console.error('Map image could not be created:', e);
+        showToast(t('imageError'));
+    }
 }
 
 // ---------------------------------------------------------
@@ -575,7 +610,8 @@ function openUploadNameConflictPopup(parsed) {
 
 let toastTimer = null;
 
-function showToast(text) {
+// duration in ms; 0 = stays until the next toast replaces it
+function showToast(text, duration = 2600) {
     let toast = document.querySelector('.toast');
     if (!toast) {
         toast = document.createElement('div');
@@ -586,5 +622,7 @@ function showToast(text) {
     toast.textContent = text;
     toast.classList.add('show');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => toast.classList.remove('show'), 2600);
+    if (duration > 0) {
+        toastTimer = setTimeout(() => toast.classList.remove('show'), duration);
+    }
 }

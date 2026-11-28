@@ -28,6 +28,25 @@ export const PIXELKARTE_CONFIG = {
   label: "Pixelkarte"
 };
 
+// Line widths depending on the zoom level, so the map does not look heavy when zoomed out.
+// resolution = meters per screen pixel (10 = start view, 50 ≈ 1:200'000 map, 100+ ≈ 1:500'000).
+// The first level whose maxResolution is >= the current resolution is used.
+// grid = grid line width (px), gridOpacity = opacity of the grid layer,
+// square = border width of colored squares (px).
+export const LINE_LEVELS = [
+  { maxResolution: 30,       grid: 1.5, gridOpacity: 0.7, square: 2 },   // 1:100'000 and closer
+  { maxResolution: 75,       grid: 1,   gridOpacity: 0.7, square: 1 },   // around 1:200'000
+  { maxResolution: Infinity, grid: 0.5, gridOpacity: 0.5, square: 0.5 }  // 1:500'000 and farther
+];
+
+// Image of the whole map (export.js):
+// resolution in meters per image pixel (100 = native swisstopo zoom level, sharp tiles;
+// gives an image of about 3700 x 2400 px), margin around Switzerland in meters,
+// and the line level (index in LINE_LEVELS) used for grid and square borders.
+export const EXPORT_RESOLUTION = 100;
+export const EXPORT_MARGIN = 8000;
+export const EXPORT_LINE_LEVEL = 1;
+
 // Color palette for square selection
 // Extensible: simply append another object with a new ID.
 export const COLORS = {
